@@ -732,7 +732,7 @@
           </div>
 
           <div class="form-grid">
-            <label class="field"><span>学生编号 <small>按方向自动推荐，可手改</small></span><input :value="newOrder.studentId" @input="onNewOrderIdInput" placeholder="27-CS-01" autocomplete="off" data-testid="new-order-id"></label>
+            <label class="field"><span>学生编号 <small>时间戳自动生成 · 可手改</small></span><input :value="newOrder.studentId" @input="onNewOrderIdInput" placeholder="27-CS-20261224-173045" autocomplete="off" data-testid="new-order-id"></label>
             <label class="field"><span>微信简写备注</span><input v-model="newOrder.wechat" placeholder="张三_网安" autocomplete="off" data-testid="new-order-wechat"></label>
             <label class="field"><span>方向标签（决定谁能带）</span>
               <select :value="newOrder.trackTag" @change="onNewOrderTrackChange($event.target.value)" data-testid="new-order-track">

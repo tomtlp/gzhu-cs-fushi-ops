@@ -93,8 +93,9 @@
 - **成员垫付**：立刻扣公账净池、记「待报销」；周结确认打款时随工资报销（`reimbursedWeek` 回写）后才扣专户应有余额。
 - 6 类：书籍打印费 / 快递与包材费 / 推广宣发费 / 微信提现手续费 / 直播或打包补贴 / 其他对外费用。
 
-### 3.6 库存与推荐
+### 3.6 学生编号、库存与推荐
 
+- **学生编号自动生成**：`27-<方向>-<YYYYMMDD-HHmmss>`，用浏览器本地时间，例如 `27-CS-20261224-173409`；同一秒同方向撞号自动追加 `-2`、`-3`…。录新单弹窗会自动填入，仍允许手动微调（验收时可用 `27-TEST-01`）；老客升级沿用原编号，不重新生成。
 - 早鸟书池 50：占池的是「早鸟纯书 + 早鸟组合包」的实体书；全程自带书不占零售早鸟池。早鸟组合包限 30；首批全程 1299 限 6。满了后对应 SKU 建单按钮自动禁用并提示切原价 / 1599（仍可走老客升级路径）。
 - 跟进人推荐：`可接单` → `方向标签匹配` → `当前进行中全程数 (activeMentor)` → `零项目 / 跨考 带教次数 (zeroProjectMentor)` → `未留痕规划数` → 原顺序。页面会显示推荐理由。改为「暂满暂停」后不再作为首选；不强制锁定，可手动改派。
 
@@ -144,7 +145,7 @@
 ```powershell
 # 目录：复试项目协作台
 python build.py               # 把 src/styles.css + template.html + logic.js + app.js 合成单文件 index.html
-node tests/logic.test.cjs     # 纯逻辑回归：346 条断言（不改数据仓库）
+node tests/logic.test.cjs     # 纯逻辑回归：352 条断言（不改数据仓库）
 ```
 
 本地预览：
@@ -174,7 +175,7 @@ python tests/e2e_flows.py
 | `src/template.html` | Vue x-template 模板（6 个 Tab + 6 个弹窗） |
 | `src/styles.css` | 暖纸 + 墨绿 + 黄铜的自定义视觉（响应式） |
 | `build.py` | 单文件构建脚本 |
-| `tests/logic.test.cjs` | 346 条逻辑断言 |
+| `tests/logic.test.cjs` | 352 条逻辑断言 |
 | `tests/e2e_flows.py` | 真实 GitHub 端到端流（有重置保护） |
 | `tests/fixtures/empty_data.json` | 空台账默认数据（E2E 重置用） |
 

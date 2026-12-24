@@ -588,16 +588,24 @@
     };
   }
 
-  function suggestStudentId(data, trackTag) {
+  /**
+   * 学生编号：按时间戳自动生成。
+   * 格式：27-<方向>-<YYYYMMDD-HHmmss>（浏览器本地时间），如 27-CS-20261224-173045。
+   * 同一秒同方向撞号时自动追加 -2、-3…；仍允许手动微调。
+   * 可传入 now（Date / 时间戳）方便测试与复现。
+   */
+  function suggestStudentId(data, trackTag, now) {
     const prefix = '27-' + (TRACK_PREFIX[trackTag] || 'XX') + '-';
-    let max = 0;
-    data.students.forEach((s) => {
-      if (s.id && s.id.indexOf(prefix) === 0) {
-        const m = s.id.slice(prefix.length).match(/^(\d+)/);
-        if (m) max = Math.max(max, parseInt(m[1], 10));
-      }
-    });
-    return prefix + pad2(max + 1);
+    const t = now === undefined ? new Date() : (now instanceof Date ? now : new Date(now));
+    const stamp = t.getFullYear() + pad2(t.getMonth() + 1) + pad2(t.getDate()) + '-' +
+      pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds());
+    let candidate = prefix + stamp;
+    let seq = 2;
+    while (data.students.some((s) => s.id === candidate)) {
+      candidate = prefix + stamp + '-' + seq;
+      seq += 1;
+    }
+    return candidate;
   }
 
   // ---------------------------------------------------------------- 周结计算器

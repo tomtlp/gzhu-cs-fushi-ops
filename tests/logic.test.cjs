@@ -486,4 +486,19 @@ function settleAndPay(d, week = '2027-W08') {
   checkBalanced(d, 'mixed upgrades');
 }
 
+// ------------------------------------------------------------ 12. 学生编号：时间戳自动生成
+{
+  const d = baseData();
+  const t = new Date(2027, 1, 21, 9, 5, 7); // 本地时间 2027-02-21 09:05:07
+  eq(F.suggestStudentId(d, '计院', t), '27-CS-20270221-090507');
+  eq(F.suggestStudentId(d, '网安', t), '27-WA-20270221-090507');
+  eq(F.suggestStudentId(d, 'AI', t), '27-AI-20270221-090507');
+  eq(F.suggestStudentId(d, '未知方向', t), '27-XX-20270221-090507');
+  // 同一秒同方向撞号 → 自动追加 -2
+  F.applyNewOrder(d, { tier: 'book_early', studentId: F.suggestStudentId(d, '计院', t), wechat: '测试', trackTag: '计院', levelTag: '常规有项目', paidDate: '2027-02-01' });
+  eq(F.suggestStudentId(d, '计院', t), '27-CS-20270221-090507-2');
+  // 下一秒自然换新时间戳
+  eq(F.suggestStudentId(d, '计院', new Date(2027, 1, 21, 9, 5, 8)), '27-CS-20270221-090508');
+}
+
 console.log(`\n✓ logic tests passed: ${passed} assertions`);
