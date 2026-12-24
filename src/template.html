@@ -1,0 +1,1083 @@
+<script type="text/x-template" id="app-template">
+<div class="app-root" :data-saving="saving ? '1' : '0'">
+
+  <!-- ============================== 启动 / 登录 ============================== -->
+  <div v-if="booting" class="boot-screen">
+    <div class="boot-mark">复</div>
+    <p>正在连接项目台账…</p>
+  </div>
+
+  <div v-else-if="!connected" class="login-screen">
+    <section class="login-visual">
+      <div class="login-brand">
+        <div class="login-mark">复</div>
+        <span>2027 广州大学计算机复试</span>
+      </div>
+      <div class="login-headline">
+        <p class="login-kicker">TEAM LEDGER · 2027</p>
+        <h1>项目<br>协作台</h1>
+        <p class="login-tag">四个人，一条账。</p>
+      </div>
+      <p class="login-lead">从录新单、派单、SOP 进度，到周结双人复核和终局分红。一本账，每个人都能对上。</p>
+      <div class="login-features">
+        <div class="login-feature"><span class="ico" v-html="icon('Scale')"></span><div><strong>财务专户恒等式</strong><span>每一笔钱都有去向，左右必须配平</span></div></div>
+        <div class="login-feature"><span class="ico" v-html="icon('UserCheck')"></span><div><strong>不抢单 · 标签推荐</strong><span>方向、难度、负载一起看；首接负责制</span></div></div>
+        <div class="login-feature"><span class="ico" v-html="icon('Wallet')"></span><div><strong>周结双人复核</strong><span>财务提交，另一名成员复核，再确认打款</span></div></div>
+        <div class="login-feature"><span class="ico" v-html="icon('ShieldCheck')"></span><div><strong>专户对账</strong><span>直付 / 垫付报销，一分钱都能追溯</span></div></div>
+      </div>
+      <div class="login-team">
+        <span v-for="m in loginMembers" :key="m.id" class="login-team-chip"><b>{{ m.name }}</b><small>{{ roleLabel(m.role) }}</small></span>
+      </div>
+      <div class="login-visual-foot">GZHU CS · 2027 · 计算机学院 / 网络空间安全学院 / 人工智能学院</div>
+    </section>
+
+    <section class="login-panel">
+      <form class="login-card" @submit.prevent="connect(false)" novalidate>
+        <p class="kicker">TEAM ACCESS</p>
+        <h2>输入团队密钥</h2>
+        <p class="login-card-lead">不用账号和密码。像解锁试读站一样，只输一个团队密钥。</p>
+
+        <label class="field">
+          <span>团队密钥</span>
+          <div class="input-with-icon">
+            <span class="ico" v-html="icon('KeyRound')"></span>
+            <input type="password" v-model="login.key" data-testid="login-key" placeholder="粘贴团队访问密钥" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+        </label>
+
+        <div class="field">
+          <span>本次操作人 <small>只用于记录谁在操作，不是登录权限</small></span>
+          <div class="who-grid">
+            <button type="button" v-for="m in loginMembers" :key="m.id" class="who-chip" :class="{ active: login.operatorId === m.id }" @click="login.operatorId = m.id" :data-test="'login-operator-' + m.id">
+              <span class="avatar tiny">{{ m.name.slice(0, 1) }}</span>
+              <span>{{ m.name }}</span>
+              <small>{{ roleLabel(m.role) }}</small>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block login-submit" type="submit" :disabled="connecting" data-testid="login-submit">
+          <span v-html="icon('ArrowRight')"></span> {{ connecting ? '正在连接…' : '进入项目台' }}
+        </button>
+        <p class="form-error" v-if="loginError" data-testid="login-error">{{ loginError }}</p>
+
+        <div class="init-box" v-if="initNeeded">
+          <p>数据仓库已连通，但还没有 <code>data.json</code>。若仓库还没建，请先按 README 建好私有数据仓库。</p>
+          <button type="button" class="btn btn-outline btn-block" @click="initializeData" :disabled="connecting">一键初始化空白 data.json（预置 4 位成员）</button>
+        </div>
+
+        <details class="login-help">
+          <summary>第一次用：怎么拿团队密钥？</summary>
+          <ol>
+            <li>管理员在 GitHub 生成一个 <b>Fine-grained PAT</b>：只选这个私有数据仓库，权限只开 <b>Contents: Read and write</b>（Metadata 自动只读）。</li>
+            <li>这个 PAT 就是「团队密钥」。只私下发给 4 位成员，别写进群公告或公开仓库。</li>
+            <li>团队成员打开本页，粘贴密钥，选自己是谁，就可以开始录单。</li>
+          </ol>
+          <p>详细步骤见项目 README 的《五步部署与首次初始化》。</p>
+        </details>
+
+        <button type="button" class="text-btn" @click="login.showAdvanced = !login.showAdvanced">{{ login.showAdvanced ? '收起高级设置' : '高级设置：数据仓库位置' }}</button>
+        <div v-if="login.showAdvanced" class="advanced-box">
+          <label class="field"><span>GitHub Owner</span><input v-model="login.owner" placeholder="tomtlp" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span>私有数据仓库名</span><input v-model="login.repo" placeholder="gzhu-cs-fushi-ops-data" autocomplete="off" spellcheck="false"></label>
+          <p>默认数据仓库：<code>tomtlp/gzhu-cs-fushi-ops-data</code>。只有换仓库 / 自己 fork 时才需要改。</p>
+        </div>
+
+        <p class="login-foot">团队密钥只保存在本机浏览器 localStorage，只会发送给 GitHub API。离开公共电脑请点「退出」清除。</p>
+      </form>
+    </section>
+  </div>
+
+  <!-- ============================== 应用 ============================== -->
+  <div v-else class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="brand" type="button" @click="setView('overview')" title="回到财务总览">
+          <span class="brand-mark">复</span>
+          <span class="brand-copy"><strong>2027 复试项目台</strong><small>GZHU CS · 团队台账</small></span>
+        </button>
+
+        <div class="topbar-right">
+          <button class="operator-chip" type="button" @click="openSettings" title="切换操作人 / 连接设置">
+            <span class="avatar">{{ operator.name.slice(0, 1) }}</span>
+            <span class="operator-meta"><small>当前操作人</small><strong>{{ operator.name }}</strong></span>
+            <span class="role-badge" :class="'role-' + operator.role">{{ roleLabel(operator.role) }}</span>
+          </button>
+          <button class="accept-toggle" type="button" :class="{ on: operator.accepting }" @click="toggleAccepting" :disabled="saving" :title="operator.accepting ? '点击切为暂满暂停' : '点击切为正常接单'">
+            <span class="switch-dot"></span>{{ operator.accepting ? '正常接单' : '暂满暂停' }}
+          </button>
+          <button class="top-icon-btn" type="button" @click="syncRefresh" :disabled="connecting || saving" title="同步刷新" aria-label="同步刷新"><span class="ico" v-html="icon('RefreshCw')"></span><span class="hide-sm">同步</span></button>
+          <button class="top-icon-btn" type="button" @click="openSettings" title="设置"><span class="ico" v-html="icon('Settings')"></span><span class="hide-sm">设置</span></button>
+          <button class="top-icon-btn danger" type="button" @click="logout" title="退出登录"><span class="ico" v-html="icon('LogOut')"></span><span class="hide-sm">退出</span></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">2027 · 广州大学计算机复试项目 <span class="eyebrow-sep">/</span> {{ viewMeta.no }}</div>
+          <h1>{{ viewMeta.title }}</h1>
+          <p class="page-lead">{{ viewMeta.description }}</p>
+        </div>
+        <div class="week-stamp">
+          <span class="ico" v-html="icon('CalendarDays')"></span>
+          <div><small>本周周结</small><strong>{{ weekLabel }}</strong><span>{{ today }}</span></div>
+        </div>
+      </div>
+
+      <!-- 顶部 5 张核心指标 -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-ink">
+          <div class="kpi-top"><span>财务专户应有余额</span><span class="ico" v-html="icon('WalletCards')"></span></div>
+          <div class="kpi-value" data-testid="kpi-wallet">{{ money(financial.walletTheoretical) }}</div>
+          <div class="kpi-sub"><span class="status-dot" :class="financial.balanced ? 'ok' : 'bad'"></span>{{ financial.balanced ? '恒等式完全配平' : '差额告警 ' + money(financial.diff) }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>本周待打款（劳务+报销）</span><span class="ico" v-html="icon('Banknote')"></span></div>
+          <div class="kpi-value" data-testid="kpi-payable">{{ money(payableNow) }}</div>
+          <div class="kpi-sub">劳务 {{ money(settleView ? settleView.totalLaborPaid : 0) }} · 待报销 {{ money(financial.pendingReimburse) }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>冻结劳务池</span><span class="ico" v-html="icon('Hourglass')"></span></div>
+          <div class="kpi-value">{{ money(financial.frozenMentor + financial.pendingMock) }}</div>
+          <div class="kpi-sub">全程未解锁 {{ money(financial.frozenMentor) }} · 待面模拟 {{ money(financial.pendingMock) }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>对外费用累计（含待报销）</span><span class="ico" v-html="icon('Receipt')"></span></div>
+          <div class="kpi-value">{{ money(financial.totalExternalExpenses) }}</div>
+          <div class="kpi-sub">专户直付 {{ money(financial.directExpenses) }} · 待报销 {{ money(financial.pendingReimburse) }}</div>
+        </div>
+        <div class="kpi-card kpi-brass">
+          <div class="kpi-top"><span>公账净池（含每人预计分红）</span><span class="ico" v-html="icon('PiggyBank')"></span></div>
+          <div class="kpi-value">{{ money(financial.publicNetPool) }}</div>
+          <div class="kpi-sub">预计人均分红 {{ money(financial.dividends.basePer) }} <span v-if="financial.dividends.totalSubsidy > 0">（已扣补贴 {{ money(financial.dividends.totalSubsidy) }}）</span></div>
+        </div>
+      </div>
+
+      <!-- 库存池 -->
+      <div class="stock-panel">
+        <div class="stock-item">
+          <div class="stock-head"><span>早鸟书 <small>零售早鸟总池</small></span><span><b>{{ inventory.earlyBookUsed }}</b> / {{ inventory.earlyBookLimit }}</span></div>
+          <div class="stock-bar"><span :style="{ width: barWidth(inventory.earlyBookUsed, inventory.earlyBookLimit) }" :class="{ 'is-full': inventory.earlyBookUsed >= inventory.earlyBookLimit }"></span></div>
+          <div class="stock-note" v-if="inventory.earlyBookUsed >= inventory.earlyBookLimit">已满 · 请切原价</div>
+        </div>
+        <div class="stock-item">
+          <div class="stock-head"><span>早鸟组合包 <small>限 30 份</small></span><span><b>{{ inventory.earlyBundleUsed }}</b> / {{ inventory.earlyBundleLimit }}</span></div>
+          <div class="stock-bar brass"><span :style="{ width: barWidth(inventory.earlyBundleUsed, inventory.earlyBundleLimit) }" :class="{ 'is-full': inventory.earlyBundleUsed >= inventory.earlyBundleLimit }"></span></div>
+          <div class="stock-note" v-if="inventory.earlyBundleUsed >= inventory.earlyBundleLimit">已满 · 请切原价</div>
+        </div>
+        <div class="stock-item">
+          <div class="stock-head"><span>首批全程 <small>1299 档</small></span><span><b>{{ inventory.firstFullUsed }}</b> / {{ inventory.firstFullLimit }}</span></div>
+          <div class="stock-bar red"><span :style="{ width: barWidth(inventory.firstFullUsed, inventory.firstFullLimit) }" :class="{ 'is-full': inventory.firstFullUsed >= inventory.firstFullLimit }"></span></div>
+          <div class="stock-note" v-if="inventory.firstFullUsed >= inventory.firstFullLimit">已满 · 请切 1599</div>
+        </div>
+      </div>
+
+      <!-- 操作栏 -->
+      <div class="action-bar">
+        <div class="quick-actions">
+          <button class="btn btn-primary" type="button" @click="openNewOrder()" :disabled="auditLocked" data-testid="quick-new"><span class="ico" v-html="icon('Plus')"></span>录新单</button>
+          <button class="btn btn-outline" type="button" @click="openUpgrade()" :disabled="auditLocked" data-testid="quick-upgrade"><span class="ico" v-html="icon('ArrowUpRight')"></span>老客升级</button>
+          <button class="btn btn-outline" type="button" @click="openRefund()" :disabled="auditLocked" data-testid="quick-refund"><span class="ico" v-html="icon('Undo2')"></span>登记退费</button>
+          <button class="btn btn-outline" type="button" @click="openExpense()" :disabled="auditLocked" data-testid="quick-expense"><span class="ico" v-html="icon('Receipt')"></span>记对外费用</button>
+        </div>
+        <label class="search-box">
+          <span class="ico" v-html="icon('Search')"></span>
+          <input v-model.trim="search" data-testid="global-search" placeholder="搜索学生编号 / 微信" autocomplete="off">
+          <button v-if="search" type="button" class="clear-search" @click="search = ''" aria-label="清空搜索"><span v-html="icon('X')"></span></button>
+        </label>
+      </div>
+
+      <!-- 6 个 Tab -->
+      <nav class="tabs" role="tablist" aria-label="项目台分栏">
+        <button v-for="t in tabs" :key="t.id" type="button" role="tab" class="tab-btn" :class="{ active: view === t.id }" :aria-selected="view === t.id" @click="setView(t.id)" :data-testid="'tab-' + t.id">
+          <span class="ico" v-html="icon(t.icon)"></span><span>{{ t.label }}</span><span v-if="t.count !== null && t.count !== 0" class="tab-count">{{ t.count }}</span>
+        </button>
+      </nav>
+
+      <p class="mobile-scroll-tip">↔ 表格可左右滑动查看全部列</p>
+
+      <!-- 周结锁定横幅 -->
+      <div v-if="auditLocked && view !== 'settle'" class="lock-banner">
+        <span class="ico" v-html="icon('LockKeyhole')"></span>
+        <div><strong>周结单已锁定</strong> · {{ activeAudit.week }} 由 {{ memberLabel(activeAudit.submittedBy) }} 提交，等待其他成员复核。业务数据暂时只读。</div>
+        <button class="btn btn-sm btn-primary" type="button" @click="setView('settle')">去周结台</button>
+      </div>
+
+      <!-- ============================== 01 财务总览 ============================== -->
+      <section v-if="view === 'overview'" data-testid="panel-overview">
+        <div class="card ledger-card">
+          <div class="card-head">
+            <div><p class="kicker">RECONCILIATION</p><h2>财务专户恒等式对账</h2></div>
+            <div class="balance-chip" :class="financial.balanced ? 'ok' : 'bad'">
+              <span class="ico" v-html="icon(financial.balanced ? 'CircleCheck' : 'CircleAlert')"></span>{{ financial.balanced ? '完全配平' : '差额告警 ' + money(financial.diff) }}
+            </div>
+          </div>
+          <div class="ledger-grid">
+            <div class="ledger-col">
+              <h3>专户现金流水端</h3>
+              <div class="ledger-row"><span>＋ 累计总实收</span><b>{{ money(financial.totalReceived) }}</b></div>
+              <div class="ledger-row"><span>− 累计已退学生现金</span><b>{{ money(financial.totalRefunded) }}</b></div>
+              <div class="ledger-row"><span>− 已打款个人劳务（净）</span><b>{{ money(financial.paidNetLabor) }}</b></div>
+              <div class="ledger-row"><span>− 专户直付对外费用</span><b>{{ money(financial.directExpenses) }}</b></div>
+              <div class="ledger-row"><span>− 已报销成员垫付</span><b>{{ money(financial.reimbursedAdvance) }}</b></div>
+              <div class="ledger-total"><span>孔文辉专户理论应有余额</span><b>{{ money(financial.walletTheoretical) }}</b></div>
+            </div>
+            <div class="ledger-eq"><span>=</span></div>
+            <div class="ledger-col">
+              <h3>资金归属权益端</h3>
+              <div class="ledger-row"><span>＋ 本周待结劳务 <small>已留痕 / 已解锁</small></span><b>{{ money(financial.eligibleGross) }}</b></div>
+              <div class="ledger-row"><span>＋ 全程冻结 <small>未解锁节点</small></span><b>{{ money(financial.frozenMentor) }}</b></div>
+              <div class="ledger-row"><span>＋ 待面模拟预算</span><b>{{ money(financial.pendingMock) }}</b></div>
+              <div class="ledger-row"><span>＋ 待留痕规划</span><b>{{ money(financial.unproofPlanning) }}</b></div>
+              <div class="ledger-row" v-if="financial.otherUnpaid"><span>＋ 其他未结</span><b>{{ money(financial.otherUnpaid) }}</b></div>
+              <div class="ledger-row minus"><span>− 未冲抵过失扣回</span><b>{{ money(financial.totalClawbackOutstanding) }}</b></div>
+              <div class="ledger-row"><span>＋ 待报销成员垫付</span><b>{{ money(financial.pendingReimburse) }}</b></div>
+              <div class="ledger-row"><span>＋ 公账净池</span><b>{{ money(financial.publicNetPool) }}</b></div>
+              <div class="ledger-total"><span>资金归属总额</span><b>{{ money(financial.rightTotal) }}</b></div>
+            </div>
+          </div>
+          <div class="ledger-foot">
+            <div class="ledger-verdict" :class="financial.balanced ? 'ok' : 'bad'">
+              <span class="ico" v-html="icon(financial.balanced ? 'BadgeCheck' : 'TriangleAlert')"></span>
+              <span v-if="financial.balanced">左右完全配平 · 差额 ¥0 · 待发个人劳务净额 {{ money(financial.pendingLaborNet) }}</span>
+              <span v-else>差额告警：{{ money(financial.diff) }}，请核查数据！</span>
+            </div>
+            <p>核对：财务专户应有余额 = 累计总实收 − 累计退费 − 已发劳务净额 − 专户直付 − 已报销垫付；右侧 = 待发个人劳务净额 + 待报销垫付 + 公账净池。每次提交 / 打款都会实时重算。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><p class="kicker">EARNINGS · 4 MEMBERS</p><h2>个人收益全景</h2></div>
+            <span class="mini-note">已到手为扣除已冲抵扣回后的实收；「本周待结」只算已留痕 / 已解锁项</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table earnings-table" data-testid="member-earnings-table">
+              <thead>
+                <tr>
+                  <th>成员</th>
+                  <th class="num">已到手劳务</th>
+                  <th class="num">本周待结劳务</th>
+                  <th class="num" title="含未解锁全程节点、待面模拟、待留痕规划">冻结中劳务</th>
+                  <th class="num">过失扣回（未结）</th>
+                  <th class="num">待报销垫付</th>
+                  <th class="num">终局预计公账分红</th>
+                  <th class="num">预计总到手收入</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in memberRows" :key="r.id">
+                  <td><div class="member-cell"><span class="avatar tiny">{{ r.name.slice(0, 1) }}</span><span><strong>{{ r.name }}</strong><em class="role-badge" :class="'role-' + r.role">{{ r.roleLabel }}</em></span></div></td>
+                  <td class="num">{{ money(r.received) }}</td>
+                  <td class="num"><span class="money-strong">{{ money(r.eligible) }}</span></td>
+                  <td class="num">{{ money(r.frozen) }}</td>
+                  <td class="num" :class="{ 'text-danger': r.outstanding > 0 }">{{ money(r.outstanding) }}</td>
+                  <td class="num">{{ money(r.reimburse) }}</td>
+                  <td class="num">{{ money(r.dividend) }}</td>
+                  <td class="num"><strong>{{ money(r.total) }}</strong></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>合计</td>
+                  <td class="num">{{ money(memberTotals.received) }}</td>
+                  <td class="num">{{ money(memberTotals.eligible) }}</td>
+                  <td class="num">{{ money(memberTotals.frozen) }}</td>
+                  <td class="num">{{ money(memberTotals.outstanding) }}</td>
+                  <td class="num">{{ money(memberTotals.reimburse) }}</td>
+                  <td class="num">{{ money(memberTotals.dividend) }}</td>
+                  <td class="num"><strong>{{ money(memberTotals.total) }}</strong></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p class="table-note">「预计总到手收入」= 有效个人劳务（已到手 + 本周待结 + 冻结中 − 未结扣回） + 终局预计分红；<b>不含</b>待报销垫付本金（那是成员自己的钱，单独报销）。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><p class="kicker">REVENUE MIX</p><h2>业务线与套餐收入拆账</h2></div>
+            <span class="mini-note">按当前最终套餐归类；已退费学生统一落入「已退费单」不重复计</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" data-testid="tier-table">
+              <thead><tr><th>当前套餐</th><th class="num">学生人数</th><th class="num">累计实收</th><th class="num">已退金额</th><th class="num">净实收</th><th class="num">切入有效个人劳务</th><th class="num">切入公账收入</th></tr></thead>
+              <tbody>
+                <tr v-for="r in tierRows" :key="r.key" :class="{ 'row-quiet': r.count === 0 }">
+                  <td>{{ r.label }}</td><td class="num">{{ r.count }}</td><td class="num">{{ money(r.revenue) }}</td><td class="num">{{ money(r.refunded) }}</td><td class="num">{{ money(r.net) }}</td><td class="num">{{ money(r.valid) }}</td><td class="num">{{ money(r.pub) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr><td>合计</td><td class="num">{{ tierTotals.count }}</td><td class="num">{{ money(tierTotals.revenue) }}</td><td class="num">{{ money(tierTotals.refunded) }}</td><td class="num">{{ money(tierTotals.net) }}</td><td class="num">{{ money(tierTotals.valid) }}</td><td class="num">{{ money(tierTotals.pub) }}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="overview-split">
+          <div class="card">
+            <div class="card-head">
+              <div><p class="kicker">EXTERNAL COSTS</p><h2>对外费用分类统计</h2></div>
+              <span class="mini-note">合计 {{ money(financial.totalExternalExpenses) }}</span>
+            </div>
+            <div class="expense-stats">
+              <div v-for="e in expenseStats" :key="e.category" class="expense-stat" :class="{ 'is-zero': e.amount === 0 }">
+                <div class="expense-stat-head"><span>{{ e.category }} <small>{{ e.count }} 笔</small></span><strong>{{ money(e.amount) }}</strong></div>
+                <div class="expense-stat-bar"><span :style="{ width: e.pct + '%' }"></span></div>
+                <div class="expense-stat-meta"><span>占 {{ e.pct }}%</span><span>专户直付 {{ money(e.direct) }}</span><span>垫付待报销 {{ money(e.pendingAdvance) }}</span></div>
+              </div>
+              <p v-if="financial.totalExternalExpenses === 0" class="empty-mini">还没有对外费用。记一笔后这里会按分类自动统计。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><p class="kicker">WEEKLY AUDITS</p><h2>历史周结流水</h2></div>
+              <span class="mini-note">共 {{ auditsDesc.length }} 张</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact" data-testid="audit-history">
+                <thead><tr><th>周次</th><th>提交人</th><th>复核人</th><th class="num">打款劳务</th><th class="num">打款报销</th><th class="num">合计</th><th>状态</th></tr></thead>
+                <tbody>
+                  <tr v-for="a in auditsDesc" :key="a.id || a.week + a.submittedAt">
+                    <td><strong>{{ a.week }}</strong></td>
+                    <td>{{ memberLabel(a.submittedBy) }}</td>
+                    <td>{{ a.auditedBy ? memberLabel(a.auditedBy) : '—' }}</td>
+                    <td class="num">{{ money(a.totalLaborPaid) }}</td>
+                    <td class="num">{{ money(a.totalReimbursePaid) }}</td>
+                    <td class="num"><strong>{{ money(a.totalPaidOut) }}</strong></td>
+                    <td><span class="status-pill" :class="auditStatusClass(a)">{{ auditStatusLabel(a) }}</span></td>
+                  </tr>
+                  <tr v-if="!auditsDesc.length"><td colspan="7"><div class="empty-mini">还没有周结记录。去「周结与费用」提交第一张周结单。</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="history-actions">
+              <button class="btn btn-outline btn-sm" type="button" @click="copyOverviewText"><span class="ico" v-html="icon('Copy')"></span>一键复制全期财务总览文本</button>
+              <button class="btn btn-outline btn-sm" type="button" @click="downloadBackup"><span class="ico" v-html="icon('Download')"></span>下载 data.json 本地备份</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== 02 卖书发货 ============================== -->
+      <section v-if="view === 'books'" data-testid="panel-books">
+        <div class="toolbar-row">
+          <label class="check-line"><input type="checkbox" v-model="filters.pendingShip"> 仅看待发货</label>
+          <span class="toolbar-hint">显示 {{ visibleBooks.length }} / {{ bookRows.length }} 条 · 搜索在顶栏下方</span>
+          <button class="btn btn-outline btn-sm toolbar-right" type="button" @click="openNewOrder('book_early')" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>录纯书新单</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table book-table" data-testid="books-table">
+              <thead><tr><th>学生编号 / 微信</th><th>来源套餐</th><th class="num">书账金额</th><th>早鸟标记</th><th>快递发货</th><th>快递单号</th><th>已进 QQ 群</th></tr></thead>
+              <tbody>
+                <tr v-for="b in visibleBooks" :key="b.id" :class="{ 'row-quiet': b.isRefunded }">
+                  <td>
+                    <div class="student-line"><strong>{{ b.studentId }}</strong><span>{{ b.wechat }}</span></div>
+                    <div class="tag-line"><span class="tag">{{ b.trackTag }}</span><span v-if="b.isRefunded" class="tag tag-red">已退费</span></div>
+                  </td>
+                  <td>{{ b.source }}</td>
+                  <td class="num">{{ money(b.bookPrice) }}</td>
+                  <td><span class="tag" :class="b.occupiesEarlyBook || b.occupiesEarlyBundle ? 'tag-brass' : 'tag-quiet'">{{ bookTag(b) }}</span></td>
+                  <td><label class="check-line"><input type="checkbox" :checked="b.shipped" :disabled="auditLocked || b.isRefunded" @change="toggleBookShipped(b, $event)" :data-test="'book-shipped-' + b.id"> {{ b.shipped ? '已发货' : '待发货' }}</label></td>
+                  <td><input class="inline-input tracking-input" :value="b.trackingNo" placeholder="快递单号" :disabled="auditLocked || b.isRefunded" @change="setTrackingNo(b, $event.target.value)"></td>
+                  <td><label class="check-line"><input type="checkbox" :checked="b.inGroup" :disabled="auditLocked || b.isRefunded" @change="toggleBookInGroup(b, $event)"> {{ b.inGroup ? '已进群' : '未进群' }}</label></td>
+                </tr>
+                <tr v-if="!visibleBooks.length"><td colspan="7"><div class="empty-mini">没有符合条件的书记录。点「录纯书新单」开始第一笔。</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">早鸟书池 50 本含「早鸟纯书 + 早鸟组合包」的实体书；全程自带书单独预留，不占零售早鸟池。已退费学生保留书账，不再进入待发货筛选。</p>
+        </div>
+      </section>
+
+      <!-- ============================== 03 30 分钟规划 ============================== -->
+      <section v-if="view === 'plannings'" data-testid="panel-plannings">
+        <div class="toolbar-row">
+          <label class="check-line"><input type="checkbox" v-model="filters.minePlan"> 只看我的</label>
+          <span class="toolbar-hint">显示 {{ visiblePlannings.length }} / {{ planningRows.length }} 条 · 未结前可改派；已发清单留痕后才进本周周结（60 元/单）</span>
+          <button class="btn btn-outline btn-sm toolbar-right" type="button" @click="openNewOrder('plan_only')" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>录 30 分钟规划</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table planning-table" data-testid="planning-table">
+              <thead><tr><th>学生 / 方向</th><th>来源套餐</th><th>锁位截止日</th><th>跟进人</th><th>自行外包 / 说明</th><th>已发下一步清单</th><th>周结状态</th></tr></thead>
+              <tbody>
+                <tr v-for="p in visiblePlannings" :key="p.id" :class="{ 'row-quiet': p.voided, 'row-alert': p.lockExpired }">
+                  <td>
+                    <div class="student-line"><strong>{{ p.studentId }}</strong><span>{{ p.wechat }}</span></div>
+                    <div class="tag-line"><span class="tag">{{ p.trackTag }}</span><span v-if="p.isRefunded" class="tag tag-red">已退费</span></div>
+                  </td>
+                  <td>{{ p.source }}</td>
+                  <td class="lock-cell">
+                    <template v-if="p.lockInStatus === 'converted'"><span class="tag tag-green">已转全程</span></template>
+                    <template v-else>
+                      <input type="date" class="inline-input date-input" :value="p.lockInExpireAt" :disabled="auditLocked || p.isRefunded" @change="setLockExpire(p.studentId, $event.target.value)">
+                      <span v-if="p.lockExpired" class="tag tag-red">已过期</span>
+                      <span v-else-if="p.lockInStatus === 'locked'" class="tag tag-brass">优先锁位</span>
+                    </template>
+                  </td>
+                  <td>
+                    <select class="inline-select" :value="p.assignee" :disabled="auditLocked || p.voided || !!p.paidWeek" @change="setPlanAssignee(p, $event.target.value)" :data-test="'plan-assignee-' + p.id">
+                      <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
+                    </select>
+                  </td>
+                  <td class="outsource-cell">
+                    <label class="check-line"><input type="checkbox" :checked="p.isOutsourced" :disabled="auditLocked || p.voided" @change="togglePlanOutsource(p, $event)"> 自行外包</label>
+                    <input v-if="p.isOutsourced" class="inline-input note-input" :value="p.outsourceNote" placeholder="外包说明（给谁、怎么结）" :disabled="auditLocked || p.voided" @change="setPlanOutsourceNote(p, $event.target.value)">
+                    <div v-if="p.isOutsourced" class="mini-warn">费用按标准 60 元全额给跟进人；外包由跟进人自行结算并兜底。</div>
+                  </td>
+                  <td><label class="check-line"><input type="checkbox" :checked="p.proofDone" :disabled="auditLocked || p.voided || !!p.paidWeek" @change="togglePlanProof(p, $event)" :data-test="'plan-proof-' + p.id"> {{ p.proofDone ? '已留痕' : '未留痕' }}</label></td>
+                  <td><span class="status-pill" :class="planStatus(p).cls">{{ planStatus(p).label }}</span></td>
+                </tr>
+                <tr v-if="!visiblePlannings.length"><td colspan="7"><div class="empty-mini">还没有 30 分钟规划记录。</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">周结 60 元由规划跟进人领取；「已发下一步清单（微信留痕）」未勾选不进周结。外包由该跟进人自行结算、质量兜底。</p>
+        </div>
+      </section>
+
+      <!-- ============================== 04 全程陪跑 ============================== -->
+      <section v-if="view === 'mentorships'" data-testid="panel-mentorships">
+        <div class="toolbar-row">
+          <label class="check-line"><input type="checkbox" v-model="filters.mineMentor"> 只看我的</label>
+          <span class="toolbar-hint">显示 {{ visibleMentorships.length }} / {{ mentorRows.length }} 条 · 节点 1 = 过线且过 7 天退费期 50%；节点 2 = 复试结束 50%</span>
+          <button class="btn btn-outline btn-sm toolbar-right" type="button" @click="openNewOrder('full_1299')" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>录全程新单</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table mentor-table" data-testid="mentor-table">
+              <thead><tr><th>学生 / 标签</th><th>档位</th><th>主带人</th><th>自行外包 / 说明</th><th>SOP 进度（达上限标黄、超上限红）</th><th>主带费 / 两节点</th><th>周结</th></tr></thead>
+              <tbody>
+                <tr v-for="m in visibleMentorships" :key="m.id" :class="{ 'row-quiet': m.voided }">
+                  <td>
+                    <div class="student-line"><strong>{{ m.studentId }}</strong><span>{{ m.wechat }}</span></div>
+                    <div class="tag-line"><span class="tag">{{ m.trackTag }}</span><span class="tag tag-amber">{{ m.levelTag }}</span><span v-if="m.isRefunded" class="tag tag-red">已退费</span></div>
+                  </td>
+                  <td><span class="tier-number">{{ m.tier }}</span></td>
+                  <td>
+                    <select class="inline-select" :value="m.assignee" :disabled="auditLocked || m.paidAny || m.voided" @change="setMentorAssignee(m, $event.target.value)" :data-test="'mentor-assignee-' + m.id">
+                      <option v-for="x in members" :key="x.id" :value="x.id">{{ x.name }}</option>
+                    </select>
+                  </td>
+                  <td class="outsource-cell">
+                    <label class="check-line"><input type="checkbox" :checked="m.isOutsourced" :disabled="auditLocked || m.voided" @change="toggleMentorOutsource(m, $event)"> 自行外包</label>
+                    <input v-if="m.isOutsourced" class="inline-input note-input" :value="m.outsourceNote" placeholder="外包说明（给谁、怎么结）" :disabled="auditLocked || m.voided" @change="setMentorOutsourceNote(m, $event.target.value)">
+                    <div v-if="m.isOutsourced" class="mini-warn">主带费全额给跟进人；外包自行结算；D 档退费 clawback 100% 由跟进人承担。</div>
+                  </td>
+                  <td class="sop-cell">
+                    <div class="sop-line">
+                      <span class="sop-name">会议</span>
+                      <button class="step-btn" type="button" @click="adjustMentor(m, 'hoursUsed', -0.5)" :disabled="auditLocked || m.voided" aria-label="会议减 0.5 小时">−</button>
+                      <span class="sop-val" :class="mentorLimitClass(m.hoursUsed, 3)">{{ m.hoursUsed }} / 3h</span>
+                      <button class="step-btn" type="button" @click="adjustMentor(m, 'hoursUsed', 0.5)" :disabled="auditLocked || m.voided" aria-label="会议加 0.5 小时">+0.5h</button>
+                    </div>
+                    <div class="sop-line">
+                      <span class="sop-name">简历</span>
+                      <button class="step-btn" type="button" @click="adjustMentor(m, 'resumeRounds', -1)" :disabled="auditLocked || m.voided" aria-label="简历轮数减 1">−</button>
+                      <span class="sop-val" :class="mentorLimitClass(m.resumeRounds, 3)">{{ m.resumeRounds }} / 3轮</span>
+                      <button class="step-btn" type="button" @click="adjustMentor(m, 'resumeRounds', 1)" :disabled="auditLocked || m.voided" aria-label="简历轮数加 1">+1</button>
+                    </div>
+                    <div class="sop-line">
+                      <span class="sop-name">项目</span>
+                      <button class="step-btn" type="button" @click="adjustMentor(m, 'projectsCount', -1)" :disabled="auditLocked || m.voided" aria-label="项目个数减 1">−</button>
+                      <span class="sop-val" :class="mentorLimitClass(m.projectsCount, 2)">{{ m.projectsCount }} / 2个</span>
+                      <button class="step-btn" type="button" @click="adjustMentor(m, 'projectsCount', 1)" :disabled="auditLocked || m.voided" aria-label="项目个数加 1">+1</button>
+                    </div>
+                    <div class="sop-hint">会议 1v1、简历精修、项目辅导（已有深挖+零基础设计合并）</div>
+                  </td>
+                  <td class="mentor-fee-cell">
+                    <div class="fee-line"><small>主带费</small><strong>{{ money(m.partialSettlement > 0 ? m.partialSettlement : m.totalFee) }}</strong><span v-if="m.partialSettlement > 0" class="tag tag-amber">B 档折算</span></div>
+                    <div class="node-line">
+                      <label class="check-line"><input type="checkbox" :checked="m.milestone1Unlocked" :disabled="auditLocked || m.voided || m.partialSettlement > 0 || !!m.milestone1PaidWeek" @change="toggleMentorUnlock(m, 'm1', $event)" :data-test="'mentor-m1-' + m.id"> 节点1 · {{ money(m.milestone1Amount) }}</label>
+                      <span v-if="m.milestone1PaidWeek" class="tag tag-green">已结 {{ m.milestone1PaidWeek }}</span>
+                    </div>
+                    <div class="node-line">
+                      <label class="check-line"><input type="checkbox" :checked="m.milestone2Unlocked" :disabled="auditLocked || m.voided || m.partialSettlement > 0 || !!m.milestone2PaidWeek" @change="toggleMentorUnlock(m, 'm2', $event)" :data-test="'mentor-m2-' + m.id"> 节点2 · {{ money(m.milestone2Amount) }}</label>
+                      <span v-if="m.milestone2PaidWeek" class="tag tag-green">已结 {{ m.milestone2PaidWeek }}</span>
+                    </div>
+                    <div v-if="m.partialSettlement > 0" class="mini-warn">B 档折算已直接解锁，进入下一次周结。</div>
+                  </td>
+                  <td><span class="status-pill" :class="mentorStatus(m).cls">{{ mentorStatus(m).label }}</span></td>
+                </tr>
+                <tr v-if="!visibleMentorships.length"><td colspan="7"><div class="empty-mini">还没有全程陪跑记录。</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">全程主带费：直报 1299 → 750；由组合包/规划升 1299 → 690；直报 1599 → 950；升 1599 → 890。节点 1 过线且过 7 天退费期后手动解锁 50%，节点 2 复试结束后解锁剩余 50%。</p>
+        </div>
+      </section>
+
+      <!-- ============================== 05 模拟面试 ============================== -->
+      <section v-if="view === 'mocks'" data-testid="panel-mocks">
+        <div class="toolbar-row">
+          <label class="check-line"><input type="checkbox" v-model="filters.mineMock"> 只看我参与的</label>
+          <span class="toolbar-hint">显示 {{ visibleMocks.length }} / {{ mockRows.length }} 条 · 每场 1 小时左右、可模拟 2–3 次；2 席 × 100 元，周结；已交 4 栏反馈单才进周结</span>
+          <button class="btn btn-outline btn-sm toolbar-right" type="button" @click="openNewOrder('mock_only')" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>录单买模拟</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table mock-table" data-testid="mock-table">
+              <thead><tr><th>学生 / 方向</th><th>来源</th><th>主考官（100）</th><th>副考官（100）</th><th>副席自行外包 / 说明</th><th>排期</th><th>4 栏反馈留痕</th><th>周结</th></tr></thead>
+              <tbody>
+                <tr v-for="m in visibleMocks" :key="m.id" :class="{ 'row-quiet': m.voided }">
+                  <td>
+                    <div class="student-line"><strong>{{ m.studentId }}</strong><span>{{ m.wechat }}</span></div>
+                    <div class="tag-line"><span class="tag">{{ m.trackTag }}</span><span v-if="m.isRefunded" class="tag tag-red">已退费</span></div>
+                  </td>
+                  <td>{{ m.source }}</td>
+                  <td>
+                    <select class="inline-select" :value="m.leadMemberId" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="onMockMemberChange(m, 'lead', $event)" :data-test="'mock-lead-' + m.id">
+                      <option v-for="x in members" :key="x.id" :value="x.id">{{ x.name }}</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select class="inline-select" :value="m.assistMemberId" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="onMockMemberChange(m, 'assist', $event)" :data-test="'mock-assist-' + m.id">
+                      <option v-for="x in members" :key="x.id" :value="x.id">{{ x.name }}</option>
+                    </select>
+                  </td>
+                  <td class="outsource-cell">
+                    <label class="check-line"><input type="checkbox" :checked="m.assistOutsourced" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="toggleMockOutsourced(m, $event)"> 副考官自行外包</label>
+                    <input v-if="m.assistOutsourced" class="inline-input note-input" :value="m.assistOutsourceNote" placeholder="外包说明（给谁、怎么结）" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="setMockNote(m, $event.target.value)">
+                    <div v-if="m.assistOutsourced" class="mini-warn">副席 100 元由 {{ m.assistName }} 领取，自行结算外包并承担兜底。未外包时主考官与副考官不能为同一人。</div>
+                  </td>
+                  <td class="schedule-cell">
+                    <select class="inline-select" :value="m.mode" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="setMockMode(m, $event.target.value)">
+                      <option value="线下">线下</option><option value="线上">线上</option>
+                    </select>
+                    <input type="date" class="inline-input date-input" :value="m.scheduledAt" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="setMockDate(m, $event.target.value)">
+                  </td>
+                  <td><label class="check-line"><input type="checkbox" :checked="m.proofDone" :disabled="auditLocked || m.voided || !!m.paidWeek" @change="toggleMockProof(m, $event)" :data-test="'mock-proof-' + m.id"> {{ m.proofDone ? '已交反馈单' : '未交' }}</label></td>
+                  <td><span class="status-pill" :class="mockStatus(m).cls">{{ mockStatus(m).label }}</span></td>
+                </tr>
+                <tr v-if="!visibleMocks.length"><td colspan="8"><div class="empty-mini">还没有模拟面试记录。</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">模拟面试 2 个席位各 100 元，合计 200 元；由主考官、副考官各领 100。副考官未勾「自行外包」时，主考官与副考官不能是同一人；勾了外包则允许同一人统一领 200 并自行结算外包、承担兜底。</p>
+        </div>
+      </section>
+
+      <!-- ============================== 06 周结与对外费用 ============================== -->
+      <section v-if="view === 'settle'" data-testid="panel-settle">
+        <div class="settle-grid">
+          <div class="card settle-card">
+            <div class="card-head">
+              <div><p class="kicker">WEEKLY SETTLEMENT · {{ settleView.week }}</p><h2>本周打款结算单</h2></div>
+              <div class="head-actions">
+                <span v-if="activeAudit" class="status-pill" :class="auditStatusClass(activeAudit)">{{ auditStatusLabel(activeAudit) }}</span>
+                <span v-else class="status-pill st-wait">待提交</span>
+                <button class="btn btn-outline btn-sm" type="button" @click="copyWeeklyReport" :disabled="!reportAudit"><span class="ico" v-html="icon('Copy')"></span>复制微信周报</button>
+              </div>
+            </div>
+
+            <div class="settle-stats">
+              <div><small>本周实转合计</small><strong data-testid="settle-total">{{ money(settleView.totalPaidOut) }}</strong></div>
+              <div><small>劳务实发</small><b>{{ money(settleView.totalLaborPaid) }}</b></div>
+              <div><small>垫付报销</small><b>{{ money(settleView.totalReimbursePaid) }}</b></div>
+            </div>
+
+            <div v-if="activeAudit" class="audit-flow">
+              <div class="flow-steps">
+                <div class="flow-step done"><span class="flow-num">1</span><div><strong>锁定并提交</strong><small>{{ memberLabel(activeAudit.submittedBy) }} · {{ activeAudit.submittedAt }}</small></div></div>
+                <div class="flow-step" :class="{ done: activeAudit.status === 'reviewed' }"><span class="flow-num">2</span><div><strong>复核</strong><small>{{ activeAudit.auditedBy ? memberLabel(activeAudit.auditedBy) : '等待另一名成员' }}</small></div></div>
+                <div class="flow-step"><span class="flow-num">3</span><div><strong>确认打款</strong><small>打款后回写结算标记</small></div></div>
+              </div>
+              <div v-if="activeAudit.status === 'submitted'" class="flow-actions">
+                <button class="btn btn-primary" type="button" @click="reviewAudit" :disabled="saving || activeAudit.submittedBy === currentOperatorId" data-testid="review-audit"><span class="ico" v-html="icon('BadgeCheck')"></span>复核通过</button>
+                <button class="btn btn-outline" type="button" @click="withdrawAudit" :disabled="saving || activeAudit.submittedBy !== currentOperatorId">撤回提交</button>
+                <span v-if="activeAudit.submittedBy === currentOperatorId" class="flow-hint warn">当前操作人与提交人相同。请点右上角操作人 → 切换到另一名成员再复核。</span>
+                <span v-else class="flow-hint">复核人须 ≠ 提交人。复核通过后解锁「确认已打款」。</span>
+              </div>
+              <div v-else-if="activeAudit.status === 'reviewed'" class="flow-actions">
+                <button class="btn btn-primary" type="button" @click="confirmPaidAudit" :disabled="saving" data-testid="confirm-paid"><span class="ico" v-html="icon('Wallet')"></span>确认已打款</button>
+                <button class="btn btn-outline" type="button" @click="copyWeeklyReport"><span class="ico" v-html="icon('Copy')"></span>复制微信周报</button>
+                <span class="flow-hint">已复核通过（{{ memberLabel(activeAudit.auditedBy) }}）。点「确认已打款」后批量回写 paidWeek / reimbursedWeek；若操作有误，可先在下方查明细。</span>
+              </div>
+            </div>
+            <div v-else class="audit-flow draft-flow">
+              <div class="flow-hint">
+                <template v-if="paidThisWeekAudit">本周已有一张已打款单（{{ paidThisWeekAudit.week }} · {{ paidThisWeekAudit.id || '—' }}）。下面只列「尚未结算」的项目，如有新增可再提交补单。</template>
+                <template v-else>财务核对本周应发款项，确认无误后点「锁定本周账单并提交复核」。提交后业务数据自动锁定，复核通过后才能确认打款。</template>
+              </div>
+              <div class="flow-actions">
+                <button class="btn btn-primary" type="button" @click="submitAudit" :disabled="saving || !settleView.rows.length" data-testid="submit-audit"><span class="ico" v-html="icon('LockKeyhole')"></span>锁定本周账单并提交复核</button>
+                <span class="flow-hint" v-if="!settleView.rows.length">暂无可以结算的项目：规划要留痕、模拟要交 4 栏反馈单、全程要解锁节点、垫付先记对外费用。</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table compact settle-table" data-testid="settle-breakdown">
+                <thead><tr><th>成员</th><th class="num">劳务应发</th><th class="num">扣回抵扣</th><th class="num">劳务实发</th><th class="num">垫付报销</th><th class="num">本周实转</th></tr></thead>
+                <tbody>
+                  <tr v-for="m in members" :key="m.id">
+                    <td><span class="member-inline"><strong>{{ m.name }}</strong><em class="role-badge" :class="'role-' + m.role">{{ roleLabel(m.role) }}</em></span></td>
+                    <td class="num">{{ money(breakdownFor(m.id).grossLabor) }}</td>
+                    <td class="num" :class="{ 'text-danger': breakdownFor(m.id).clawback > 0 }">{{ money(breakdownFor(m.id).clawback) }}</td>
+                    <td class="num"><strong>{{ money(breakdownFor(m.id).labor) }}</strong></td>
+                    <td class="num">{{ money(breakdownFor(m.id).reimburse) }}</td>
+                    <td class="num"><strong>{{ money(settleTotalFor(m.id)) }}</strong></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr><td>合计</td><td class="num">{{ money(settleView.totalGrossLabor) }}</td><td class="num">{{ money(settleView.totalClawbackApplied) }}</td><td class="num"><strong>{{ money(settleView.totalLaborPaid) }}</strong></td><td class="num">{{ money(settleView.totalReimbursePaid) }}</td><td class="num"><strong>{{ money(settleView.totalPaidOut) }}</strong></td></tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <details class="settle-details" v-if="settleView.rows && settleView.rows.length">
+              <summary>本周结算明细 · {{ settleView.rows.length }} 项<span>查看逐项</span></summary>
+              <div class="item-list">
+                <div v-for="(r, i) in settleView.rows" :key="i" class="item-row">
+                  <span class="item-member">{{ memberLabel(r.memberId) }}</span>
+                  <span class="item-label">{{ r.label || ('项目 ' + r.kind) }}</span>
+                  <span class="item-student" v-if="r.studentId">{{ r.studentId }}</span>
+                  <strong class="item-amount">{{ money(r.amount) }}</strong>
+                </div>
+              </div>
+            </details>
+            <div v-if="settleView.clawbackApplications && settleView.clawbackApplications.length" class="clawback-line">
+              <span class="ico" v-html="icon('Undo2')"></span>本次已冲抵过失扣回：<span v-for="(c, i) in settleView.clawbackApplications" :key="i">{{ i ? '、' : '' }}{{ memberLabel(c.memberId) }} {{ money(c.amount) }}</span>
+            </div>
+          </div>
+
+          <div class="settle-side">
+            <div class="card">
+              <div class="card-head">
+                <div><p class="kicker">OUTSIDE COSTS</p><h2>对外费用流水</h2></div>
+                <button class="btn btn-outline btn-sm" type="button" @click="openExpense" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>记对外费用</button>
+              </div>
+              <div class="table-wrap expense-table-wrap">
+                <table class="data-table compact expense-table" data-testid="expense-table">
+                  <thead><tr><th>日期</th><th>分类</th><th class="num">金额</th><th>付款</th><th>报销</th><th>备注</th><th></th></tr></thead>
+                  <tbody>
+                    <tr v-for="e in data.externalExpenses" :key="e.id">
+                      <td class="nowrap">{{ e.date }}</td>
+                      <td>{{ e.category }}</td>
+                      <td class="num"><strong>{{ money(e.amount) }}</strong></td>
+                      <td>
+                        <span v-if="e.paySource === 'public_wallet'" class="tag tag-quiet">专户直付</span>
+                        <span v-else class="tag tag-amber">垫付 · {{ memberLabel(e.payerMemberId) }}</span>
+                      </td>
+                      <td>
+                        <span v-if="e.paySource === 'public_wallet'" class="tag tag-quiet">—</span>
+                        <span v-else-if="e.reimbursedWeek" class="tag tag-green">已报销 {{ e.reimbursedWeek }}</span>
+                        <span v-else class="tag tag-red">待报销</span>
+                      </td>
+                      <td class="note-cell" :title="e.note">{{ e.note || '—' }}<small v-if="e.createdBy"> · {{ memberLabel(e.createdBy) }}</small></td>
+                      <td><button class="icon-btn danger" type="button" @click="deleteExpense(e)" :disabled="auditLocked || !!e.reimbursedWeek" aria-label="删除费用" title="删除误录的未报销费用"><span v-html="icon('Trash2')"></span></button></td>
+                    </tr>
+                    <tr v-if="!data.externalExpenses.length"><td colspan="7"><div class="empty-mini">还没有对外费用。书籍打印费、快递费、推广费都在这里记。</div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="table-note">专户直付立刻扣减公账净池与专户余额；成员垫付先扣公账净池并记待报销，周结打款时随工资一起报销，报销后才扣专户余额。</p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div><p class="kicker">TEAM CONFIG</p><h2>团队配置</h2></div>
+                <span class="mini-note">改完立即生效</span>
+              </div>
+              <div class="config-block">
+                <h4>终局补贴比例 <small>仅公账净池 &gt; 0 时提取</small></h4>
+                <div class="rate-row">
+                  <label>财务 <span class="rate-input"><input type="number" min="0" max="100" step="0.1" :value="ratePct(data.meta.subsidyConfig.financeRate)" @change="saveSubsidy('financeRate', $event)" :disabled="saving"> %</span></label>
+                  <label>派单 <span class="rate-input"><input type="number" min="0" max="100" step="0.1" :value="ratePct(data.meta.subsidyConfig.dispatcherRate)" @change="saveSubsidy('dispatcherRate', $event)" :disabled="saving"> %</span></label>
+                </div>
+                <p class="mini-note">默认 0%。补贴从公账净池里先扣，剩余 4 人平分；合计不能超过 100%。</p>
+              </div>
+              <div class="config-block">
+                <h4>成员角色与方向标签</h4>
+                <div class="member-config" v-for="m in members" :key="m.id">
+                  <div class="member-config-name"><span class="avatar tiny">{{ m.name.slice(0, 1) }}</span><strong>{{ m.name }}</strong></div>
+                  <select class="inline-select" :value="m.role" :disabled="saving" @change="saveMemberRole(m, $event.target.value)">
+                    <option value="finance">财务</option><option value="dispatcher">派单</option><option value="member">成员</option>
+                  </select>
+                  <div class="tag-checks">
+                    <label v-for="tag in trackTags" :key="tag"><input type="checkbox" :checked="m.tags.includes(tag)" :disabled="saving" @change="toggleMemberTag(m, tag, $event)"> {{ tag }}</label>
+                  </div>
+                </div>
+                <p class="mini-note">方向标签决定「谁能带」；接单开关在每位成员右上角。角色改变后，财务/派单补贴会跟着角色走。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>2027 广州大学计算机复试 · 团队项目台账</span>
+        <span>数据在私有仓库的 data.json · 所有修改都有提交记录</span>
+      </footer>
+    </main>
+
+    <!-- ============================== 弹窗：录新单 ============================== -->
+    <div v-if="modal.newOrder" class="modal-overlay" @click.self="closeModal('newOrder')">
+      <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="录新单">
+        <div class="modal-head">
+          <div><p class="kicker">NEW ORDER</p><h3>录新单 · 选择标准套餐</h3></div>
+          <button class="icon-btn" type="button" @click="closeModal('newOrder')" aria-label="关闭"><span v-html="icon('X')"></span></button>
+        </div>
+        <div class="modal-body">
+          <div class="tier-picker">
+            <button v-for="t in tierList" :key="t.code" type="button" class="tier-choice" :class="{ active: newOrder.tier === t.code, blocked: !!newOrderTierBlocked(t.code) }" :disabled="!!newOrderTierBlocked(t.code)" @click="chooseNewTier(t.code)" :data-test="'tier-choice-' + t.code">
+              <strong>{{ t.name }}</strong>
+              <small v-if="newOrderTierBlocked(t.code)">{{ newOrderTierBlocked(t.code) }}</small>
+              <small v-else>{{ t.kind === 'full' ? ('总劳务 ' + fullLaborTotals[t.price] + '，含 mock 200') : (t.kind === 'book' ? '仅卖书发货' : (t.kind === 'plan' ? '仅 30 分钟规划' : (t.kind === 'bundle' ? '卖书 + 规划' : '仅模拟面试 2 席'))) }}</small>
+            </button>
+          </div>
+
+          <div class="form-grid">
+            <label class="field"><span>学生编号 <small>按方向自动推荐，可手改</small></span><input :value="newOrder.studentId" @input="onNewOrderIdInput" placeholder="27-CS-01" autocomplete="off" data-testid="new-order-id"></label>
+            <label class="field"><span>微信简写备注</span><input v-model="newOrder.wechat" placeholder="张三_网安" autocomplete="off" data-testid="new-order-wechat"></label>
+            <label class="field"><span>方向标签（决定谁能带）</span>
+              <select :value="newOrder.trackTag" @change="onNewOrderTrackChange($event.target.value)" data-testid="new-order-track">
+                <option v-for="tag in trackTags" :key="tag" :value="tag">{{ tag }}</option>
+              </select>
+            </label>
+            <label class="field"><span>难度 / 风险标签</span>
+              <select v-model="newOrder.levelTag" data-testid="new-order-level">
+                <option v-for="tag in levelTags" :key="tag" :value="tag">{{ tag }}</option>
+              </select>
+            </label>
+            <label class="field"><span>收款日期</span><input type="date" v-model="newOrder.paidDate"></label>
+          </div>
+
+          <div v-if="newOrderKind === 'plan' || newOrderKind === 'bundle'" class="assignment-box">
+            <label class="field"><span>30 分钟规划跟进人</span>
+              <select v-model="newOrder.planAssignee" data-testid="new-order-plan-assignee">
+                <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}{{ m.id === (newOrderRec && newOrderRec.id) ? ' · 推荐' : '' }}{{ m.accepting ? '' : '（暂满）' }}</option>
+              </select>
+            </label>
+            <p class="field-hint" v-if="newOrderRec">推荐：<strong>{{ newOrderRec.name }}</strong> · {{ recReason(newOrderRec) }}</p>
+          </div>
+
+          <div v-if="newOrderKind === 'full'" class="assignment-box">
+            <label class="field"><span>全程主带人</span>
+              <select v-model="newOrder.mentorAssignee" data-testid="new-order-mentor-assignee">
+                <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}{{ m.id === (newOrderRec && newOrderRec.id) ? ' · 推荐' : '' }}{{ m.accepting ? '' : '（暂满）' }}</option>
+              </select>
+            </label>
+            <p class="field-hint" v-if="newOrderRec">推荐：<strong>{{ newOrderRec.name }}</strong> · {{ recReason(newOrderRec) }}</p>
+            <p class="field-hint">全程陪跑自带书（不占零售早鸟池）+ 3 小时 1v1（含规划）+ 2 项目 + 简历不限次 + 1 次线下模拟。</p>
+          </div>
+
+          <div v-if="newOrderKind === 'mock' || newOrderKind === 'full'" class="assignment-box">
+            <div class="form-grid two">
+              <label class="field"><span>模拟面试 · 主考官（100 元）</span>
+                <select v-model="newOrder.leadMemberId" data-testid="new-order-mock-lead">
+                  <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+              <label class="field"><span>模拟面试 · 副考官（100 元）</span>
+                <select v-model="newOrder.assistMemberId" data-testid="new-order-mock-assist">
+                  <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
+                </select>
+              </label>
+            </div>
+            <label class="check-line"><input type="checkbox" v-model="newOrder.assistOutsourced"> 副考官由主考官 / 该责任人自行外包（允许主副同人；由该责任人统一领 200 并兜底）</label>
+            <input v-if="newOrder.assistOutsourced" class="inline-input note-input" v-model="newOrder.assistOutsourceNote" placeholder="外包说明（备注）">
+            <p class="field-hint">未勾选「自行外包」时，主考官与副考官不能是同一人。</p>
+            <div class="form-grid two">
+              <label class="field"><span>模拟形式</span><select v-model="newOrder.mockMode"><option value="线下">线下</option><option value="线上">线上</option></select></label>
+              <label class="field"><span>排期（可空）</span><input type="date" v-model="newOrder.mockScheduledAt"></label>
+            </div>
+          </div>
+
+          <div v-if="newOrderKind !== 'full'" class="lock-box">
+            <label class="check-line"><input type="checkbox" v-model="newOrder.lockFull"> 标记为「首批全程优先锁位」</label>
+            <label class="field" v-if="newOrder.lockFull"><span>锁位截止日（超期会在规划表标红）</span><input type="date" v-model="newOrder.lockInExpireAt"></label>
+            <p class="field-hint">可选。适用于出分前想先买书/组合包、之后升级首批全程的同学；转全程后自动改为「已转全程」。</p>
+          </div>
+
+          <div class="split-preview">
+            <div><small>实收 / 应收</small><strong>{{ money(newOrderTier ? newOrderTier.price : 0) }}</strong></div>
+            <div><small>个人劳务</small><b>{{ money(newOrderSplit.labor) }}</b></div>
+            <div><small>公账</small><b>{{ money(newOrderSplit.pub) }}</b></div>
+            <div class="split-preview-note">按标准套餐自动拆账。建单后可在「老客升级」「登记退费」里继续处理。</div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" type="button" @click="closeModal('newOrder')">取消</button>
+          <button class="btn btn-primary" type="button" @click="submitNewOrder" :disabled="saving" data-testid="new-order-submit"><span class="ico" v-html="icon('BookCheck')"></span>{{ saving ? '保存中…' : '确认建单' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== 弹窗：老客升级 ============================== -->
+    <div v-if="modal.upgrade" class="modal-overlay" @click.self="closeModal('upgrade')">
+      <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="老客升级">
+        <div class="modal-head">
+          <div><p class="kicker">UPGRADE</p><h3>老客升级 · 只补缺的服务</h3></div>
+          <button class="icon-btn" type="button" @click="closeModal('upgrade')" aria-label="关闭"><span v-html="icon('X')"></span></button>
+        </div>
+        <div class="modal-body">
+          <label class="field"><span>选择老客</span>
+            <select :value="upgrade.studentId" @change="onUpgradeStudentChange($event.target.value)" data-testid="upgrade-student">
+              <option value="">— 选择学生 —</option>
+              <option v-for="s in data.students" :key="s.id" :value="s.id">{{ s.id }} · {{ s.wechat }} · {{ s.currentTier }}</option>
+            </select>
+          </label>
+
+          <template v-if="upgradeStudent">
+            <div class="mini-summary">
+              <span><small>学生</small><strong>{{ upgradeStudent.id }}</strong></span>
+              <span><small>当前套餐</small><strong>{{ upgradeStudent.currentTier }}</strong></span>
+              <span><small>已付</small><strong>{{ money(upgradeStudent.totalPaid) }}</strong></span>
+              <span><small>书价</small><strong>{{ money(upgradeStudent.bookPrice) }}</strong></span>
+              <span><small>已建劳务</small><strong>{{ upgradePreview && upgradePreview.existingLabor !== undefined ? money(upgradePreview.existingLabor) : (upgradePreview && upgradePreview.currentLabor !== undefined ? money(upgradePreview.currentLabor) : '—') }}</strong></span>
+            </div>
+
+            <div v-if="upgradeOptions.length" class="tier-picker upgrade-picker">
+              <button v-for="o in upgradeOptions" :key="o.code" type="button" class="tier-choice" :class="{ active: upgrade.option === o.code, blocked: !!o.blocked }" :disabled="!!o.blocked" @click="chooseUpgrade(o.code)" :data-test="'upgrade-option-' + o.code">
+                <strong>{{ o.label }} <span class="plus-price">+{{ money(o.delta) }}</span></strong>
+                <small>{{ o.blocked || o.sub }}</small>
+              </button>
+            </div>
+            <div v-else class="empty-mini">这位学生当前没有可升级项。若是已退费学生请先核对记录。</div>
+
+            <template v-if="upgradePreview && upgrade.option === 'add_plan'">
+              <div class="assignment-box">
+                <label class="field"><span>30 分钟规划跟进人</span>
+                  <select v-model="upgrade.planAssignee" data-testid="upgrade-plan-assignee">
+                    <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
+                  </select>
+                </label>
+                <p class="field-hint">补收 60 元，只新增 30 分钟规划（劳务 60）。</p>
+              </div>
+            </template>
+
+            <template v-if="upgradePreview && upgradePreview.kind === 'upgrade_full' && !upgradePreview.fromFull">
+              <div class="assignment-box">
+                <label class="field"><span>全程主带人（首接负责制：优先原规划跟进人）</span>
+                  <select v-model="upgrade.mentorAssignee" data-testid="upgrade-mentor-assignee">
+                    <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}{{ m.accepting ? '' : '（暂满）' }}</option>
+                  </select>
+                </label>
+                <p class="field-hint">若原规划跟进人仍接单，默认沿用 TA；否则按方向与当前负载推荐。</p>
+              </div>
+              <div v-if="upgradePreview.needMock" class="assignment-box">
+                <div class="form-grid two">
+                  <label class="field"><span>补建模拟 · 主考官（100 元）</span>
+                    <select v-model="upgrade.leadMemberId"><option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+                  </label>
+                  <label class="field"><span>补建模拟 · 副考官（100 元）</span>
+                    <select v-model="upgrade.assistMemberId"><option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+                  </label>
+                </div>
+                <label class="check-line"><input type="checkbox" v-model="upgrade.assistOutsourced"> 副考官自行外包（允许主副同人）</label>
+                <input v-if="upgrade.assistOutsourced" class="inline-input note-input" v-model="upgrade.assistOutsourceNote" placeholder="外包说明（备注）">
+                <p class="field-hint">未勾选外包时主考官与副考官不能同人。</p>
+              </div>
+              <div class="split-preview">
+                <div><small>本次补差</small><strong>{{ money(upgradePreview.delta) }}</strong></div>
+                <div><small>原已建劳务</small><b>{{ money(upgradePreview.existingLabor) }}</b></div>
+                <div><small>新增劳务</small><b>{{ money(upgradePreview.newLabor) }}</b></div>
+                <div><small>新增主带费</small><b>{{ money(upgradePreview.newMentorFee) }}</b></div>
+                <div><small>{{ upgradePreview.needBook ? '补实体书' : '已有书' }}</small><b>{{ upgradePreview.needBook ? '是' : '否' }}</b></div>
+                <div class="split-preview-note">升级后总劳务恒定为 {{ money(upgradePreview.targetLabor) }}，不会重复记规划 / 模拟。</div>
+              </div>
+            </template>
+
+            <template v-if="upgradePreview && upgradePreview.kind === 'upgrade_full' && upgradePreview.fromFull">
+              <div class="split-preview">
+                <div><small>本次升档补差</small><strong>{{ money(upgradePreview.delta) }}</strong></div>
+                <div><small>当前总劳务</small><b>{{ money(upgradePreview.currentLabor) }}</b></div>
+                <div><small>新增主带费</small><b>{{ money(upgradePreview.newLabor) }}</b></div>
+                <div><small>升档后总劳务</small><b>{{ money(upgradePreview.targetLabor) }}</b></div>
+              </div>
+              <p class="field-hint">仅调整现有全程主带费并重算两个节点；不新建书 / 模拟 / 规划。已发生周结打款的全程不能自动升档。</p>
+            </template>
+
+            <template v-if="upgradePreview && upgrade.option === 'add_book'">
+              <div class="split-preview">
+                <div><small>本次补收</small><strong>{{ money(upgradePreview.delta) }}</strong></div>
+                <div><small>补齐后</small><b>原价组合包 188</b></div>
+                <div class="split-preview-note">只新增实体书（不占早鸟池）；书价记 128，对齐 188 原价组合包。</div>
+              </div>
+            </template>
+          </template>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" type="button" @click="closeModal('upgrade')">取消</button>
+          <button class="btn btn-primary" type="button" @click="submitUpgrade" :disabled="saving || !upgrade.option" data-testid="upgrade-submit"><span class="ico" v-html="icon('ArrowUpRight')"></span>{{ saving ? '保存中…' : '确认升级并补差' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== 弹窗：登记退费 ============================== -->
+    <div v-if="modal.refund" class="modal-overlay" @click.self="closeModal('refund')">
+      <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="登记退费">
+        <div class="modal-head">
+          <div><p class="kicker">REFUND</p><h3>登记退费 · 选档位</h3></div>
+          <button class="icon-btn" type="button" @click="closeModal('refund')" aria-label="关闭"><span v-html="icon('X')"></span></button>
+        </div>
+        <div class="modal-body">
+          <label class="field"><span>选择学生</span>
+            <select :value="refund.studentId" @change="onRefundStudentChange($event.target.value)" data-testid="refund-student">
+              <option value="">— 选择学生 —</option>
+              <option v-for="s in refundableStudents" :key="s.id" :value="s.id">{{ s.id }} · {{ s.wechat }} · {{ s.currentTier }}</option>
+            </select>
+          </label>
+
+          <template v-if="refundStudent">
+            <div class="mini-summary">
+              <span><small>已付</small><strong>{{ money(refundStudent.totalPaid) }}</strong></span>
+              <span><small>书价</small><strong>{{ money(refundStudent.bookPrice) }}</strong></span>
+              <span><small>服务费基数</small><strong>{{ refundQuote ? money(refundQuote.serviceBase) : '—' }}</strong></span>
+              <span v-if="refundQuote && refundQuote.bookPending"><small>书未寄出 · 另退</small><strong>{{ money(refundQuote.bookRefund) }}</strong></span>
+              <span v-else><small>书</small><strong>已寄出 / 无书</strong></span>
+            </div>
+
+            <div class="refund-node-grid">
+              <button v-for="n in refundNodes" :key="n.code" type="button" class="refund-node" :class="{ active: refund.node === n.code }" @click="refund.node = n.code" :data-testid="'refund-node-' + n.code">
+                <strong>{{ n.title }}</strong><small>{{ n.desc }}</small>
+              </button>
+            </div>
+
+            <div class="refund-options">
+              <template v-if="refund.node === 'B'">
+                <label class="field"><span>全程主带费折算（默认 250，可调）</span>
+                  <input type="number" min="0" step="10" v-model.number="refund.partialSettlement" data-testid="refund-partial">
+                </label>
+                <p class="field-hint" v-if="refundHasMentor">折算费会直接解锁，进入下一次周结；规划 60 保留；未做（未留痕）的模拟作废。若已有已打款全程劳务，请改用 D 档。</p>
+                <p class="field-hint" v-else>该生没有全程记录，本项不适用。</p>
+              </template>
+
+              <template v-if="refund.node === 'C'">
+                <label class="check-line"><input type="checkbox" v-model="refund.mockRefund150" :disabled="!refundMockCandidate" data-testid="refund-mock150"> 未排班模拟酌情退 150 元 <span v-if="refundMockCandidate">（{{ refundMockCandidate.id }} 作废，剩余 50 自动归公账）</span></label>
+                <p class="field-hint" v-if="!refundMockCandidate">当前没有可作废的未完成模拟记录。</p>
+              </template>
+
+              <template v-if="refund.node === 'D'">
+                <label class="field"><span>责任内部跟进人</span>
+                  <select v-model="refund.responsibleMemberId" data-testid="refund-responsible">
+                    <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }} · {{ roleLabel(m.role) }}</option>
+                  </select>
+                </label>
+                <label class="field"><span>自定义服务费退款金额（另加未寄出书价 {{ money(refundQuote ? refundQuote.bookRefund : 0) }}）</span>
+                  <input type="number" min="0" step="1" v-model.number="refund.customAmount" placeholder="0" data-testid="refund-custom">
+                </label>
+                <div class="mini-warn">D 档会：把该生全部未发劳务归 0；已发劳务 {{ money(refundPaidLabor) }} 生成负向 clawback（挂到所选责任跟进人），在下次周结或终局分红中冲抵。未发 {{ money(refundUnpaidLabor) }} 归零。</div>
+              </template>
+
+              <label class="field"><span>退费说明（写入记录）</span>
+                <input v-model="refund.note" placeholder="如：未进复试 / 外包翻车 / 已规划后改主意" data-testid="refund-note">
+              </label>
+            </div>
+
+            <div class="split-preview refund-preview">
+              <div><small>实退学生金额</small><strong data-testid="refund-amount">{{ refundQuote ? money(refundQuote.amount) : '—' }}</strong></div>
+              <div><small>退款档位</small><b>{{ refund.node }} 档</b></div>
+              <div><small>服务费基数</small><b>{{ refundQuote ? money(refundQuote.serviceBase) : '—' }}</b></div>
+              <div class="split-preview-note">登记后会按对应档位自动处理未发劳务 / 模拟 / 折算费 / clawback，所有金额按 Math.round() 四舍五入到整数元。</div>
+            </div>
+          </template>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" type="button" @click="closeModal('refund')">取消</button>
+          <button class="btn btn-danger" type="button" @click="submitRefund" :disabled="saving || !refund.studentId" data-testid="refund-submit"><span class="ico" v-html="icon('Undo2')"></span>{{ saving ? '保存中…' : '确认登记退费' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== 弹窗：记对外费用 ============================== -->
+    <div v-if="modal.expense" class="modal-overlay" @click.self="closeModal('expense')">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="记对外费用">
+        <div class="modal-head">
+          <div><p class="kicker">EXTERNAL COST</p><h3>记一笔对外费用</h3></div>
+          <button class="icon-btn" type="button" @click="closeModal('expense')" aria-label="关闭"><span v-html="icon('X')"></span></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid two">
+            <label class="field"><span>日期</span><input type="date" v-model="expense.date" data-testid="expense-date"></label>
+            <label class="field"><span>分类</span>
+              <select v-model="expense.category" data-testid="expense-category"><option v-for="c in expenseCategories" :key="c" :value="c">{{ c }}</option></select>
+            </label>
+            <label class="field"><span>金额（元）</span><input type="number" min="0" step="0.01" v-model.number="expense.amount" placeholder="0" data-testid="expense-amount"></label>
+            <label class="field"><span>备注</span><input v-model="expense.note" placeholder="如：首批 60 本印刷；顺丰到付" data-testid="expense-note"></label>
+          </div>
+          <div class="pay-source-grid">
+            <label class="pay-source" :class="{ active: expense.paySource === 'public_wallet' }">
+              <input type="radio" value="public_wallet" v-model="expense.paySource">
+              <span><strong>财务专户直付</strong><small>孔文辉从微信业务专户付款：立刻扣公账净池 + 扣专户余额</small></span>
+            </label>
+            <label class="pay-source" :class="{ active: expense.paySource === 'member_advance' }">
+              <input type="radio" value="member_advance" v-model="expense.paySource">
+              <span><strong>成员个人先垫付</strong><small>先记待报销；周日随工资一起退给垫付人</small></span>
+            </label>
+          </div>
+          <label class="field" v-if="expense.paySource === 'member_advance'"><span>垫付人</span>
+            <select v-model="expense.payerMemberId" data-testid="expense-payer"><option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+          </label>
+          <p class="field-hint" v-if="expense.paySource === 'public_wallet'">专户直付立即减少财务专户应有余额；不计入待报销。</p>
+          <p class="field-hint" v-else>垫付先扣公账净池、增加待报销；周结确认打款时 reimbursedWeek 回写，才会扣财务专户应有余额。</p>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" type="button" @click="closeModal('expense')">取消</button>
+          <button class="btn btn-primary" type="button" @click="submitExpense" :disabled="saving" data-testid="expense-submit"><span class="ico" v-html="icon('Receipt')"></span>{{ saving ? '保存中…' : '记入对外费用' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== 弹窗：设置 ============================== -->
+    <div v-if="modal.settings" class="modal-overlay" @click.self="closeModal('settings')">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="设置">
+        <div class="modal-head">
+          <div><p class="kicker">SETTINGS</p><h3>当前操作人 / 连接</h3></div>
+          <button class="icon-btn" type="button" @click="closeModal('settings')" aria-label="关闭"><span v-html="icon('X')"></span></button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-lead">四人熟人协作，不设账号权限；所有成员都能录单、改派、打卡。唯一硬校验：<b>周结复核人 ≠ 周结提交人</b>。</p>
+          <div class="who-grid settings-who">
+            <button v-for="m in members" :key="m.id" type="button" class="who-chip" :class="{ active: m.id === currentOperatorId }" @click="setOperator(m.id)" :data-test="'settings-operator-' + m.id">
+              <span class="avatar tiny">{{ m.name.slice(0, 1) }}</span><span>{{ m.name }}</span><small>{{ roleLabel(m.role) }} · {{ m.accepting ? '接单' : '暂停' }}</small>
+            </button>
+          </div>
+          <div class="kv-list">
+            <div><span>数据仓库</span><code>{{ auth.owner }}/{{ auth.repo }}</code></div>
+            <div><span>团队密钥</span><span>已保存在本机浏览器（不显示）</span></div>
+            <div><span>连接</span><span>{{ saving ? '保存中…' : '正常' }}</span></div>
+          </div>
+          <div class="modal-inline-actions">
+            <button class="btn btn-outline btn-sm" type="button" @click="syncRefresh"><span class="ico" v-html="icon('RefreshCw')"></span>同步刷新</button>
+            <button class="btn btn-outline btn-sm" type="button" @click="downloadBackup"><span class="ico" v-html="icon('Download')"></span>下载 data.json 备份</button>
+          </div>
+          <p class="field-hint">要更换数据仓库：退出登录后，在登录页展开「高级设置」填新的 owner / repo。要换密钥：退出后重新粘贴。</p>
+          <button class="btn btn-danger-outline btn-sm" type="button" @click="logout"><span class="ico" v-html="icon('LogOut')"></span>退出并清除本机团队密钥</button>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-primary" type="button" @click="closeModal('settings')">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== 冲突弹窗 ============================== -->
+    <div v-if="conflict.open" class="modal-overlay conflict-overlay">
+      <div class="modal-card" role="alertdialog" aria-modal="true" aria-label="数据已更新">
+        <div class="modal-head">
+          <div><p class="kicker">409 CONFLICT</p><h3>队友刚刚更新了数据</h3></div>
+          <span class="ico big-warn" v-html="icon('TriangleAlert')"></span>
+        </div>
+        <div class="modal-body">
+          <p class="modal-lead">{{ conflict.message }}</p>
+          <p>你的这次修改<b>还没有保存</b>（本地已按旧版本计算）。点「同步刷新」拉取队友的最新版本，然后重新操作一次。</p>
+          <div class="conflict-actions">
+            <button class="btn btn-primary" type="button" @click="syncFromConflict"><span class="ico" v-html="icon('RefreshCw')"></span>同步刷新最新数据</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== Toast ============================== -->
+    <div v-if="toast.show" class="toast" :class="'toast-' + toast.type" role="status" aria-live="polite">
+      <span class="ico" v-html="icon(toast.type === 'ok' ? 'CircleCheck' : (toast.type === 'warn' ? 'TriangleAlert' : 'CircleAlert'))"></span>
+      <span>{{ toast.msg }}</span>
+    </div>
+  </div>
+</div>
+</script>

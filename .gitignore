@@ -1,0 +1,10 @@
+# runtime / test artifacts
+tests/shots/
+__pycache__/
+*.pyc
+.tmp-*
+.playwright-mcp/
+
+# editors / OS
+.DS_Store
+Thumbs.db

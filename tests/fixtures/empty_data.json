@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "earlyBookLimit": 50,
+    "earlyBundleLimit": 30,
+    "firstFullLimit": 6,
+    "subsidyConfig": {
+      "financeRate": 0,
+      "dispatcherRate": 0
+    }
+  },
+  "members": [
+    {
+      "id": "kwh",
+      "name": "孔文辉",
+      "role": "finance",
+      "tags": [
+        "计院",
+        "网安",
+        "AI"
+      ],
+      "accepting": true
+    },
+    {
+      "id": "tlp",
+      "name": "汤磊平",
+      "role": "dispatcher",
+      "tags": [
+        "计院",
+        "网安",
+        "AI"
+      ],
+      "accepting": true
+    },
+    {
+      "id": "yz",
+      "name": "叶哲",
+      "role": "member",
+      "tags": [
+        "计院",
+        "网安",
+        "AI"
+      ],
+      "accepting": true
+    },
+    {
+      "id": "xyt",
+      "name": "许裕滔",
+      "role": "member",
+      "tags": [
+        "计院",
+        "网安",
+        "AI"
+      ],
+      "accepting": true
+    }
+  ],
+  "students": [],
+  "books": [],
+  "plannings": [],
+  "mentorships": [],
+  "mocks": [],
+  "clawbacks": [],
+  "externalExpenses": [],
+  "weeklyAudits": []
+}
