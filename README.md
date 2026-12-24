@@ -77,7 +77,7 @@
 2. 未冲抵的过失扣回 **先从该成员本周劳务抵扣**，不能抵扣报销。抵扣上限为本周可结劳务。
 3. 财务点 **锁定本周账单并提交复核** → 生成 `WA-xxx` 快照，业务数据锁定。
 4. 把右上角操作人切成**另一位成员**，点 **复核通过** → 点 **确认已打款** → 一次性回写所有 `paidWeek` / `reimbursedWeek` / 节点已结标记 / clawback 已冲抵金额。
-5. 提交人不能复核（按钮禁用）；未打款前提交人可撤回重来。回写后 `weeklyAudits` 留下提交人、复核人、时间、逐项快照。
+5. 提交人不能复核（按钮禁用）；处于「待复核」时提交人可撤回重来。回写后 `weeklyAudits` 留下提交人、复核人、时间、逐项快照。
 
 ### 3.4 退费 A / B / C / D（详细规则在 `src/logic.js`）
 
@@ -144,7 +144,7 @@
 ```powershell
 # 目录：复试项目协作台
 python build.py               # 把 src/styles.css + template.html + logic.js + app.js 合成单文件 index.html
-node tests/logic.test.cjs     # 纯逻辑回归：342 条断言（不改数据仓库）
+node tests/logic.test.cjs     # 纯逻辑回归：346 条断言（不改数据仓库）
 ```
 
 本地预览：
@@ -174,7 +174,7 @@ python tests/e2e_flows.py
 | `src/template.html` | Vue x-template 模板（6 个 Tab + 6 个弹窗） |
 | `src/styles.css` | 暖纸 + 墨绿 + 黄铜的自定义视觉（响应式） |
 | `build.py` | 单文件构建脚本 |
-| `tests/logic.test.cjs` | 342 条逻辑断言 |
+| `tests/logic.test.cjs` | 346 条逻辑断言 |
 | `tests/e2e_flows.py` | 真实 GitHub 端到端流（有重置保护） |
 | `tests/fixtures/empty_data.json` | 空台账默认数据（E2E 重置用） |
 

@@ -407,13 +407,14 @@
     const rateF = Math.max(0, n(cfg.financeRate));
     const rateD = Math.max(0, n(cfg.dispatcherRate));
     const activePool = p > 0 ? p : 0;
-    const financeSubsidy = round2(activePool * rateF);
-    const dispatcherSubsidy = round2(activePool * rateD);
+    const financeMembers = ms.filter((m) => m.role === 'finance');
+    const dispatcherMembers = ms.filter((m) => m.role === 'dispatcher');
+    // 只有当前确有该角色成员时才提取补贴，避免钱被扣走却无人领取、分红合计 != 公账净池。
+    const financeSubsidy = financeMembers.length ? round2(activePool * rateF) : 0;
+    const dispatcherSubsidy = dispatcherMembers.length ? round2(activePool * rateD) : 0;
     const totalSubsidy = round2(financeSubsidy + dispatcherSubsidy);
     const basePool = round2(p - (p > 0 ? totalSubsidy : 0));
     const basePer = ms.length ? round2(basePool / ms.length) : 0;
-    const financeMembers = ms.filter((m) => m.role === 'finance');
-    const dispatcherMembers = ms.filter((m) => m.role === 'dispatcher');
     const byMember = {};
     ms.forEach((m) => {
       let subsidy = 0;

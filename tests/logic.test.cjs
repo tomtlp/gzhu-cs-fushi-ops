@@ -445,6 +445,16 @@ function settleAndPay(d, week = '2027-W08') {
   x = fin(d);
   ok(x.publicNetPool < 0, '此时公账净池应为负');
   eq(x.dividends.totalSubsidy, 0, '公账净池 <=0 时不应提补贴');
+  // 若无对应角色持有人，不得提取该补贴（否则钱被扣走但没人领）
+  const d2 = baseData();
+  newOrder(d2, 'full_1299', { studentId: '27-CS-01' });
+  d2.meta.subsidyConfig = { financeRate: 0.02, dispatcherRate: 0.01 };
+  d2.members.forEach((m) => { m.role = 'member'; });
+  x = fin(d2);
+  eq(x.dividends.totalSubsidy, 0, '无财务/派单角色时不提补贴');
+  close(x.dividends.basePer, 87.25);
+  close(x.dividends.byMember.kwh, 87.25);
+  close(Object.values(x.dividends.byMember).reduce((a, b) => a + b, 0), 349, '分红合计应等于公账净池');
 }
 
 // ------------------------------------------------------------ 11. 统一财务恒等式：混合状态
