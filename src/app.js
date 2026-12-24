@@ -15,6 +15,55 @@
   const DATA_FILE = 'data.json';
   const ICON_CACHE = {};
 
+  // 录新单时展示的「套餐详情」：只讲服务内容，不参与任何财务计算。
+  const TIER_DETAILS = {
+    book_early: [
+      '实体书 1 本（计院 / 网安 / AI 三院合订）',
+      'QQ 群答疑，服务到 2027 年复试结束',
+      '赠 1 场直播：去年笔试题目讲解（回忆版）',
+      '早鸟价，占 50 本早鸟书总池；不含 1v1 与模拟'
+    ],
+    book_reg: [
+      '实体书 1 本（计院 / 网安 / AI 三院合订）',
+      'QQ 群答疑，服务到 2027 年复试结束',
+      '赠 1 场直播：去年笔试题目讲解（回忆版）',
+      '原价，不占早鸟书池；不含 1v1 与模拟'
+    ],
+    plan_only: [
+      '会前问卷 + 30 分钟 1v1 视频规划 + 会后「下一步清单」',
+      '按学院、专业、估分讲复试重点与复习顺序',
+      '不含改简历、项目深讲和模拟面试'
+    ],
+    bundle_early: [
+      '实体书 1 本 + QQ 群答疑 + 去年笔试题目直播讲解',
+      '30 分钟 1v1 复试规划（会前问卷 + 视频 + 下一步清单）',
+      '早鸟价，占早鸟书池 + 30 份早鸟组合包；比单买省 69'
+    ],
+    bundle_reg: [
+      '实体书 1 本 + QQ 群答疑 + 去年笔试题目直播讲解',
+      '30 分钟 1v1 复试规划（会前问卷 + 视频 + 下一步清单）',
+      '原价组合；已购书同学补 60 元即可升级'
+    ],
+    mock_only: [
+      '到校 1 次，总时长约 1 小时（最多 1 小时）',
+      '至少 2 位学长，一般可模拟 2–3 次（面 → 点评 → 调整 → 再面）',
+      '按学院和专业提问：中英文自我介绍 / 英语 / 专业 / 综合',
+      '含口头复盘与书面反馈；全程学员已含 1 次'
+    ],
+    full_1299: [
+      '实体书 1 本 + 30 分钟 1v1 复试规划',
+      '腾讯会议 1v1 3 小时（含规划，5 次阶段辅导）',
+      '简历精修 3 轮 + 最多 2 个项目辅导 + 微信答疑督促',
+      '含 1 次校内线下模拟面试；首批 1299 限 6 个名额'
+    ],
+    full_1599: [
+      '实体书 1 本 + 30 分钟 1v1 复试规划',
+      '腾讯会议 1v1 3 小时（含规划，5 次阶段辅导）',
+      '简历精修 3 轮 + 最多 2 个项目辅导 + 微信答疑督促',
+      '含 1 次校内线下模拟面试；首批之后的常规价'
+    ]
+  };
+
   // Lucide UMD → 可放进 v-html 的小 SVG（兼容 Vue 频繁重渲染，不走 createIcons 替换节点）。
   function iconHtml(name, size) {
     const px = size || 18;
@@ -161,6 +210,7 @@
         view: 'overview',
         search: '',
         filters: { pendingShip: false, minePlan: false, mineMentor: false, mineMock: false },
+        tagDrafts: { trackName: '', trackPrefix: '', levelName: '' },
         saving: false,
         toast: { show: false, msg: '', type: 'ok' },
         _toastTimer: null,
@@ -187,25 +237,42 @@
       searchLower() { return String(this.search || '').trim().toLowerCase(); },
       tierList() { return F.TIER_LIST; },
       fullLaborTotals() { return F.FULL_LABOR_TOTAL; },
-      trackTags() { return F.TRACK_TAGS; },
-      levelTags() { return F.LEVEL_TAGS; },
+      tierLaborPercents() {
+        const out = {};
+        F.TIER_LIST.forEach((t) => {
+          if (t.kind === 'full') out[t.code] = Math.round((F.FULL_LABOR_TOTAL[t.price] / t.price) * 1000) / 10;
+        });
+        return out;
+      },
+      trackOptions() { return this.data ? F.getTagConfig(this.data).tracks : []; },
+      levelOptions() { return this.data ? F.getTagConfig(this.data).levels : []; },
+      trackTags() { return this.trackOptions.map((t) => t.name); },
+      levelTags() { return this.levelOptions; },
       expenseCategories() { return F.EXPENSE_CATEGORIES; },
       refundNodes() {
+        const s = this.refundStudent;
+        if (s && ['book_early', 'book_reg', 'plan_only', 'mock_only'].includes(s.currentTier)) {
+          let desc = '';
+          if (s.currentTier === 'book_early' || s.currentTier === 'book_reg') desc = '实体书：未寄出可退书价；已寄出不退。';
+          else if (s.currentTier === 'plan_only') desc = '30 分钟规划：未开展且提前 24 小时取消可退；已开展不退。';
+          else desc = '单独模拟面试：未进复试且尚未排班启动可退；已进入开场前 24 小时锁定期不退。';
+          return [{ code: 'S', title: 'S · 单项未开展退费', desc: desc + ' 系统按是否留痕 / 已结算自动判断可退金额，24h 锁定期请人工核对。' }];
+        }
         return [
-          { code: 'A', title: 'A · 未启动实质服务（仅寄书）', desc: '退服务费基数 × 80%；该生所有未发劳务作废；书未寄出另退书价。' },
-          { code: 'B', title: 'B · 轻中度启动（已规划 / 第 1 轮简历）', desc: '退服务费基数 × 40%；规划 60 保留；全程可填折算费并解锁进下周周结；未做模拟作废。' },
-          { code: 'C', title: 'C · 深度服务不退费', desc: '主带劳务保留；可勾选未排班模拟酌情退 150（对应模拟作废）；书未寄出另退书价。' },
-          { code: 'D', title: 'D · 跟进人过失 / 外包翻车致退费', desc: '自定义实退；该生所有未发劳务归 0；已发劳务生成负向 clawback，由责任跟进人承担。' }
+          { code: 'A', title: 'A · 未启动实质服务（仅寄书）', desc: '退服务费基数 × 80% + 未寄书价；该生所有未发劳务作废。' },
+          { code: 'B', title: 'B · 轻中度启动（已规划 / 第 1 轮简历批注）', desc: '退服务费基数 × 40% + 未寄书价；规划 60 保留；全程可填折算费并解锁进下周周结；未做模拟作废。' },
+          { code: 'C', title: 'C · 深度服务 / 已排班模拟（不退费）', desc: '退 0%；主带劳务保留；未排班模拟可酌情退 150（对应模拟作废）；书未寄出另退书价。' },
+          { code: 'D', title: 'D · 特殊协商：跟进人过失 / 外包翻车', desc: '自定义实退 + 未寄书价；该生所有未发劳务归 0；已发劳务变成一笔要扣回的钱，由责任跟进人承担。' }
         ];
       },
       viewMeta() {
         const m = {
-          overview: { no: '01', title: '财务总览', description: '四本账一眼看清：钱在谁手里、谁该拿多少、公账还剩多少。' },
-          books: { no: '02', title: '卖书发货', description: '书账金额、早鸟池占用、发货与进群留痕都在这一张表。' },
-          plannings: { no: '03', title: '30 分钟规划', description: '周结 60 元；勾上「已发下一步清单」才能进本周周结。' },
-          mentorships: { no: '04', title: '全程陪跑', description: '两节点解锁；SOP 达上限标黄、超上限标红。' },
-          mocks: { no: '05', title: '模拟面试', description: '2 席 × 100 元；主副考官同人时必须勾「副席自行外包」。' },
-          settle: { no: '06', title: '周结与对外费用', description: '财务提交 → 另一人复核 → 确认打款；对外费用支持专户直付与成员垫付报销。' }
+          overview: { no: '01', title: '财务总览', description: '钱在谁手里、该给谁多少、公账还剩多少，一眼看清。' },
+          books: { no: '02', title: '卖书发货', description: '书账金额、早鸟池占用、发货和进群，都在这张表。' },
+          plannings: { no: '03', title: '30 分钟规划', description: '每单 60 元；勾上「已发下一步清单」才算完成，进入这周结算。' },
+          mentorships: { no: '04', title: '全程陪跑', description: '分两次解锁；进度到上限会变黄、超过变红。' },
+          mocks: { no: '05', title: '模拟面试', description: '2 位考官各 100 元；同一人兼任主副时，要勾「副考官自行外包」。' },
+          settle: { no: '06', title: '周结与团队支出', description: '一个人提交 → 另一人复核 → 确认转账；团队支出可以公款直接付，也可以成员先垫再还。' }
         };
         return m[this.view] || m.overview;
       },
@@ -217,12 +284,13 @@
           { id: 'plannings', label: '30 分钟规划', icon: 'Clock', count: (d.plannings || []).length },
           { id: 'mentorships', label: '全程陪跑', icon: 'GraduationCap', count: (d.mentorships || []).length },
           { id: 'mocks', label: '模拟面试', icon: 'MessagesSquare', count: (d.mocks || []).length },
-          { id: 'settle', label: '周结与费用', icon: 'Wallet', count: this.auditLocked ? '!' : null }
+          { id: 'settle', label: '周结与支出', icon: 'Wallet', count: this.auditLocked ? '!' : null }
         ];
       },
 
       financial() { return this.data ? F.computeFinancials(this.data) : null; },
       inventory() { return this.data ? F.inventory(this.data) : null; },
+      lockQueue() { return this.data ? F.firstFullLockQueue(this.data) : []; },
       settlement() { return this.data ? F.buildSettlement(this.data, this.weekLabel) : null; },
 
       activeAudit() {
@@ -342,11 +410,9 @@
         if (!this.data) return [];
         return this.data.plannings.map((p) => {
           const s = F.studentById(this.data, p.studentId) || {};
-          const expired = s.lockInStatus === 'locked' && s.lockInExpireAt && s.lockInExpireAt < this.today;
           return Object.assign({}, p, {
             wechat: s.wechat || '—', trackTag: s.trackTag || '—', levelTag: s.levelTag || '',
-            lockInStatus: s.lockInStatus || 'none', lockInExpireAt: s.lockInExpireAt || '',
-            lockExpired: expired, isRefunded: F.isRefunded(s),
+            isRefunded: F.isRefunded(s),
             hay: [p.studentId, s.wechat, s.trackTag, p.source, p.assignee].join(' ').toLowerCase()
           });
         });
@@ -406,15 +472,26 @@
       auditsDesc() { return this.data ? this.data.weeklyAudits.slice().reverse() : []; },
 
       newOrderTier() { return this.newOrder ? F.TIER[this.newOrder.tier] : null; },
+      tierDetails() { return this.newOrder ? (TIER_DETAILS[this.newOrder.tier] || []) : []; },
       newOrderKind() { return this.newOrderTier ? this.newOrderTier.kind : 'book'; },
       newOrderSplit() {
         const t = this.newOrderTier;
-        if (!t) return { labor: 0, pub: 0 };
+        if (!t) return { labor: 0, pub: 0, laborPct: 0, pubPct: 0, partsText: '' };
         let labor = 0;
-        if (t.kind === 'plan' || t.kind === 'bundle') labor = 60;
-        if (t.kind === 'mock') labor = 200;
-        if (t.kind === 'full') labor = F.FULL_LABOR_TOTAL[t.price] || 0;
-        return { labor, pub: F.round2(t.price - labor) };
+        let partsText = '';
+        if (t.kind === 'plan' || t.kind === 'bundle') {
+          labor = 60;
+          partsText = '30 分钟规划 60';
+        } else if (t.kind === 'mock') {
+          labor = 200;
+          partsText = '模拟面试 200（主副各 100）';
+        } else if (t.kind === 'full') {
+          labor = F.FULL_LABOR_TOTAL[t.price] || 0;
+          partsText = '全程主带 ' + (F.FULL_MENTOR_FEE_DIRECT[t.price] || 0) + ' + 模拟面试 200（主副各 100）';
+        }
+        const pub = F.round2(t.price - labor);
+        const pct = (x) => Math.round((x / t.price) * 1000) / 10;
+        return { labor, pub, laborPct: pct(labor), pubPct: pct(pub), partsText };
       },
       newOrderRec() {
         if (!this.data || !this.newOrder) return null;
@@ -671,10 +748,10 @@
       },
       mentorStatus(m) {
         if (m.voided) return { label: '已作废', cls: 'st-void' };
-        if (F.n(m.partialSettlement) > 0) return m.partialPaidWeek ? { label: 'B 档已结 ' + m.partialPaidWeek, cls: 'st-paid' } : { label: 'B 档待结', cls: 'st-ready' };
+        if (F.n(m.partialSettlement) > 0) return m.partialPaidWeek ? { label: 'B 档已结 ' + m.partialPaidWeek, cls: 'st-paid' } : { label: 'B 档这周能结', cls: 'st-ready' };
         if (m.milestone2PaidWeek) return { label: '已结清', cls: 'st-paid' };
         if (m.milestone1PaidWeek) return { label: '节点 1 已结', cls: 'st-paid' };
-        if (m.milestone1Unlocked) return { label: '节点 1 待结', cls: 'st-ready' };
+        if (m.milestone1Unlocked) return { label: '节点 1 这周能结', cls: 'st-ready' };
         return { label: '进行中', cls: 'st-wait' };
       },
       auditSummaryStudents(a) {
@@ -691,7 +768,7 @@
         const opts = options || {};
         if (this.saving) { this.showToast('正在保存，请稍候…', 'warn'); return false; }
         if (this.activeAudit && !opts.allowLocked) {
-          this.showToast('周结单已锁定待复核；完成复核打款或撤回后才能改业务数据。', 'warn');
+          this.showToast('周结单在等复核；完成复核转账或撤回后，才能继续改业务数据。', 'warn');
           return false;
         }
         const draft = F.clone(this.data);
@@ -775,24 +852,12 @@
           const x = d.plannings.find((z) => z.id === p.id); if (x) x.outsourceNote = v;
         }, '填写规划外包说明 ' + p.studentId);
       },
-      async setLockExpire(studentOrId, value) {
-        const v = String(value || '');
-        const sid = typeof studentOrId === 'string' ? studentOrId : (studentOrId && studentOrId.id);
-        await this.commitData((d) => {
-          const s = d.students.find((x) => x.id === sid);
-          if (s) {
-            s.lockInExpireAt = v;
-            if (v && s.lockInStatus === 'none') s.lockInStatus = 'locked';
-          }
-        }, '更新首批全程锁位截止日 ' + sid, { successMsg: '锁位截止日已更新' });
-      },
-
       // ------------------------------------------------------ 全程陪跑
       async setMentorAssignee(m, value) {
         const ok = await this.commitData((d) => {
           const x = d.mentorships.find((z) => z.id === m.id);
           if (x) {
-            if (x.milestone1PaidWeek || x.milestone2PaidWeek || x.partialPaidWeek) throw new Error('已发生周结打款的全程不能再改派');
+            if (x.milestone1PaidWeek || x.milestone2PaidWeek || x.partialPaidWeek) throw new Error('已经周结转账的全程不能再改派');
             x.assignee = value;
           }
         }, '改派全程主带人 ' + m.studentId + ' → ' + F.memberName(this.data, value), { successMsg: '全程主带人已改派' });
@@ -829,7 +894,7 @@
         const ok = await this.commitData((d) => {
           const x = d.mentorships.find((z) => z.id === m.id);
           if (!x) return;
-          if (x[paidField]) throw new Error('该节点已打款，不能改解锁状态');
+          if (x[paidField]) throw new Error('该节点已经转过账，不能改解锁状态');
           if (F.n(x.partialSettlement) > 0) throw new Error('B 档折算后不再使用节点解锁');
           x[field] = !x[field];
         }, '更新全程节点解锁 ' + m.studentId + ' · ' + (which === 'm1' ? '节点1' : '节点2') + (m[field] ? ' → 未解锁' : ' → 已解锁'), { successMsg: '节点解锁状态已更新' });
@@ -892,13 +957,13 @@
       planStatus(p) {
         if (p.voided) return { label: '已作废', cls: 'st-void' };
         if (p.paidWeek) return { label: '已结 ' + p.paidWeek, cls: 'st-paid' };
-        if (p.proofDone) return { label: '本周待结', cls: 'st-ready' };
+        if (p.proofDone) return { label: '这周能结', cls: 'st-ready' };
         return { label: '未完成', cls: 'st-wait' };
       },
       mockStatus(m) {
         if (m.voided) return { label: '已作废', cls: 'st-void' };
         if (m.paidWeek) return { label: '已结 ' + m.paidWeek, cls: 'st-paid' };
-        if (m.proofDone) return { label: '本周待结', cls: 'st-ready' };
+        if (m.proofDone) return { label: '这周能结', cls: 'st-ready' };
         return { label: '未完成', cls: 'st-wait' };
       },
       bookTag(b) {
@@ -908,25 +973,21 @@
         return '原价';
       },
       auditStatusLabel(a) {
-        return ({ submitted: '待复核', reviewed: '已复核待打款', paid: '已打款' })[a.status] || a.status;
+        return ({ submitted: '待复核', reviewed: '已复核待转账', paid: '已转账' })[a.status] || a.status;
       },
       auditStatusClass(a) {
         return ({ submitted: 'st-wait', reviewed: 'st-ready', paid: 'st-paid' })[a.status] || '';
       },
-      lockCell(s) {
-        if (s.lockInStatus === 'converted') return '已转全程';
-        return s.lockInExpireAt || '—';
-      },
-
       // ------------------------------------------------------ 新单
       blankNewOrder() {
+        const tracks = this.trackTags || [];
+        const levels = this.levelTags || [];
         return {
-          tier: 'book_early', trackTag: '计院', levelTag: '常规有项目',
+          tier: 'book_early', trackTag: tracks[0] || '计院', levelTag: levels[0] || '常规有项目',
           studentId: '', studentIdTouched: false, wechat: '',
           paidDate: F.todayStr(), planAssignee: '', mentorAssignee: '',
           leadMemberId: '', assistMemberId: '', assistOutsourced: false, assistOutsourceNote: '',
-          mockMode: '线下', mockScheduledAt: '', lockFull: false,
-          lockInExpireAt: F.datePlusDays(7), error: ''
+          mockMode: '线下', mockScheduledAt: '', error: ''
         };
       },
 
@@ -1112,13 +1173,14 @@
       openRefund(studentId) {
         if (this.auditLocked) { this.showToast('周结单待复核中，业务数据暂时锁定。', 'warn'); return; }
         this.refund = this.blankRefund();
-        if (studentId) this.refund.studentId = studentId;
         this.modal.refund = true;
+        if (studentId) this.onRefundStudentChange(studentId);
       },
 
       onRefundStudentChange(studentId) {
         this.refund.studentId = studentId || '';
-        this.refund.node = 'A';
+        const s = studentId ? F.studentById(this.data, studentId) : null;
+        this.refund.node = s && ['book_early', 'book_reg', 'plan_only', 'mock_only'].includes(s.currentTier) ? 'S' : 'A';
         this.refund.partialSettlement = 250;
         this.refund.mockRefund150 = false;
         this.refund.customAmount = '';
@@ -1127,7 +1189,7 @@
       },
 
       refundNodeTitle(node) {
-        return ({ A: 'A · 未启动实质服务（仅寄书）', B: 'B · 轻中度启动（已规划或第 1 轮简历/方案）', C: 'C · 深度服务不退费', D: 'D · 跟进人过失 / 外包翻车致退费' })[node] || '';
+        return ({ A: 'A · 未启动实质服务（仅寄书）', B: 'B · 轻中度启动（已规划或第 1 轮简历/方案）', C: 'C · 深度服务不退费', D: 'D · 跟进人过失 / 外包翻车致退费', S: 'S · 单项未开展退费' })[node] || '';
       },
 
       async submitRefund() {
@@ -1135,7 +1197,7 @@
         const s = this.refundStudent;
         if (!s) return;
         if (this.refundQuote && this.refundQuote.amount > F.n(s.totalPaid) + 0.01) {
-          this.showToast('退款金额不能超过该生累计实收 ' + this.money(s.totalPaid), 'error');
+          this.showToast('退款金额不能超过该生已付总额 ' + this.money(s.totalPaid), 'error');
           return;
         }
         const payload = F.clone(this.refund);
@@ -1149,7 +1211,7 @@
         this.setView('overview');
       },
 
-      // ------------------------------------------------------ 对外费用
+      // ------------------------------------------------------ 团队支出
       blankExpense() {
         return { date: F.todayStr(), category: F.EXPENSE_CATEGORIES[0], amount: '', paySource: 'public_wallet', payerMemberId: this.currentOperatorId, note: '' };
       },
@@ -1163,7 +1225,7 @@
         const p = this.expense;
         if (!(F.n(p.amount) > 0)) { this.showToast('请输入大于 0 的金额', 'warn'); return; }
         if (!p.category) { this.showToast('请选择费用分类', 'warn'); return; }
-        if (p.paySource === 'member_advance' && !p.payerMemberId) { this.showToast('成员垫付必须选择垫付人', 'warn'); return; }
+        if (p.paySource === 'member_advance' && !p.payerMemberId) { this.showToast('成员先垫时，必须选是谁垫的', 'warn'); return; }
         const payload = F.clone(p);
         payload.amount = F.round2(F.n(payload.amount));
         const success = await this.commitData((d) => {
@@ -1173,27 +1235,27 @@
             payerMemberId: payload.paySource === 'member_advance' ? payload.payerMemberId : '',
             reimbursedWeek: '', note: payload.note || '', createdBy: this.currentOperatorId
           });
-        }, '录入对外费用 ' + payload.category + ' ' + payload.amount + '元', { successMsg: '已记入对外费用' });
+        }, '录入团队支出 ' + payload.category + ' ' + payload.amount + '元', { successMsg: '已记入团队支出' });
         if (success) this.modal.expense = false;
       },
       async deleteExpense(e) {
-        if (e.reimbursedWeek) { this.showToast('该笔垫付已报销，不能删除。', 'warn'); return; }
-        if (!systemConfirm('删除这笔对外费用？\n' + e.date + ' · ' + e.category + ' · ' + this.money(e.amount))) return;
+        if (e.reimbursedWeek) { this.showToast('这笔垫款已经还了，不能删除。', 'warn'); return; }
+        if (!systemConfirm('删除这笔团队支出？\n' + e.date + ' · ' + e.category + ' · ' + this.money(e.amount))) return;
         await this.commitData((d) => {
           const x = d.externalExpenses.find((z) => z.id === e.id);
-          if (x && x.reimbursedWeek) throw new Error('该笔垫付已报销，不能删除');
+          if (x && x.reimbursedWeek) throw new Error('这笔垫款已经还了，不能删除');
           d.externalExpenses = d.externalExpenses.filter((z) => z.id !== e.id);
-        }, '删除误录对外费用 ' + e.id + ' ' + e.category + ' ' + e.amount + '元', { successMsg: '已删除该笔费用' });
+        }, '删除误录的团队支出 ' + e.id + ' ' + e.category + ' ' + e.amount + '元', { successMsg: '已删除这笔支出' });
       },
 
       // ------------------------------------------------------ 周结流程
       async submitAudit() {
         if (this.activeAudit) { this.showToast('已有待复核的周结单，请先完成复核或撤回。', 'warn'); return; }
         const st = F.buildSettlement(this.data, this.weekLabel);
-        if (!st.rows.length) { this.showToast('本周没有可结算的劳务或待报销垫付。', 'warn'); return; }
+        if (!st.rows.length) { this.showToast('这周没有可结的劳务，也没有要还的垫款。', 'warn'); return; }
         const audit = F.makeAudit(this.data, st, this.currentOperatorId);
         const success = await this.commitData((d) => { d.weeklyAudits.push(F.clone(audit)); },
-          '提交周结复核 ' + audit.week + '（劳务 ' + st.totalLaborPaid + ' + 报销 ' + st.totalReimbursePaid + '）',
+          '提交周结复核 ' + audit.week + '（劳务 ' + st.totalLaborPaid + ' + 还垫款 ' + st.totalReimbursePaid + '）',
           { allowLocked: true, successMsg: '已锁定本周账单，等待其他成员复核' });
         if (success) this.view = 'settle';
       },
@@ -1221,17 +1283,17 @@
           x.auditedAt = new Date().toISOString();
           x.status = 'reviewed';
         }, '复核通过周结 ' + a.week, { allowLocked: true, successMsg: '复核通过：' + this.operator.name });
-        if (ok) this.showToast('复核通过，已解锁微信周报与「确认已打款」', 'ok');
+        if (ok) this.showToast('复核通过，可以复制微信周报、确认已转账了', 'ok');
       },
 
       async confirmPaidAudit() {
         const a = this.activeAudit;
         if (!a) return;
         if (a.status !== 'reviewed') { this.showToast('需要先由另一名成员复核通过。', 'warn'); return; }
-        if (!systemConfirm('确认已按本周账单向成员打款并报销？\n\n本周实转合计：' + this.money(a.totalPaidOut) + '\n（劳务 ' + this.money(a.totalLaborPaid) + ' + 报销 ' + this.money(a.totalReimbursePaid) + '）\n\n确认后会回写 paidWeek / reimbursedWeek。')) return;
+        if (!systemConfirm('确认已经按这张账单把钱转给成员了吗？\n\n这周总共要发：' + this.money(a.totalPaidOut) + '\n（劳务 ' + this.money(a.totalLaborPaid) + ' + 还垫款 ' + this.money(a.totalReimbursePaid) + '）\n\n确认后会把这周的劳务和垫款都记为已结。')) return;
         const ok = await this.commitData((d) => { F.markAuditPaid(d, a.id, this.currentOperatorId); },
-          '确认周结打款 ' + a.week + ' 合计 ' + a.totalPaidOut + '元',
-          { allowLocked: true, successMsg: '已确认打款并回写结算标记' });
+          '确认周结转账 ' + a.week + ' 合计 ' + a.totalPaidOut + '元',
+          { allowLocked: true, successMsg: '已确认转账，这周劳务和垫款都记为已结' });
         if (ok) this.setView('overview');
       },
 
@@ -1255,45 +1317,45 @@
         if (!audit) return '';
         const f = this.financial;
         const lines = [];
-        lines.push('【' + audit.week + ' 财务周结对账】');
-        lines.push('累计实收：' + this.plain(f.totalReceived) + ' 元｜累计退费：' + this.plain(f.totalRefunded) +
-          ' 元｜累计对外费用：' + this.plain(f.totalExternalExpenses) + ' 元（其中待报销：' + this.plain(f.pendingReimburse) + ' 元）');
-        lines.push('本周财务打款合计：' + this.plain(audit.totalPaidOut) + ' 元');
+        lines.push('【' + audit.week + ' 本周结算】');
+        lines.push('累计收到：' + this.plain(f.totalReceived) + ' 元｜已退给学生：' + this.plain(f.totalRefunded) +
+          ' 元｜团队支出：' + this.plain(f.totalExternalExpenses) + ' 元（还没还的成员垫款：' + this.plain(f.pendingReimburse) + ' 元）');
+        lines.push('这周总共要发：' + this.plain(audit.totalPaidOut) + ' 元');
         this.members.forEach((m) => {
           const b = (audit.breakdown && audit.breakdown[m.id]) || { labor: 0, reimburse: 0 };
-          lines.push('- ' + m.name + '：劳务 ' + this.plain(b.labor) + ' + 报销 ' + this.plain(b.reimburse) + ' = ' + this.plain(F.n(b.labor) + F.n(b.reimburse)) + ' 元');
+          lines.push('- ' + m.name + '：劳务 ' + this.plain(b.labor) + ' + 还垫款 ' + this.plain(b.reimburse) + ' = ' + this.plain(F.n(b.labor) + F.n(b.reimburse)) + ' 元');
         });
-        lines.push('当前冻结劳务池：' + this.plain(f.frozenMentor + f.pendingMock) + ' 元｜当前公账净池：' + this.plain(f.publicNetPool) +
+        lines.push('还没结算的劳务：' + this.plain(f.frozenMentor + f.pendingMock) + ' 元｜公账结余：' + this.plain(f.publicNetPool) +
           ' 元（预计每人分红：' + this.plain(f.dividends.basePer) + ' 元）');
         const financeName = (this.members.find((m) => m.role === 'finance') || {}).name || '—';
         const reviewer = F.memberName(this.data, audit.auditedBy || '');
-        lines.push('财务专户应有余额：' + this.plain(f.walletTheoretical) + ' 元（核账状态：' +
-          (f.balanced ? '恒等式配平' : '差额告警') + '｜财务：' + financeName + '｜复核：' + (audit.auditedBy ? reviewer : '待复核') + '）');
+        lines.push('微信公款应该还剩：' + this.plain(f.walletTheoretical) + ' 元（对账：' +
+          (f.balanced ? '账对得上' : '还差 ' + this.plain(f.diff)) + '｜财务：' + financeName + '｜复核：' + (audit.auditedBy ? reviewer : '待复核') + '）');
         return lines.join('\n');
       },
 
       buildOverviewText() {
         const f = this.financial;
         const lines = [];
-        lines.push('【2027 复试项目 · 全期财务总览】');
+        lines.push('【2027 复试项目 · 全期账目】');
         lines.push('生成时间：' + new Date().toLocaleString('zh-CN') + '｜当前操作人：' + this.operator.name);
         lines.push('');
-        lines.push('累计总实收：' + this.plain(f.totalReceived) + ' 元｜累计退费：' + this.plain(f.totalRefunded) +
-          ' 元｜净实收：' + this.plain(f.totalReceived - f.totalRefunded) + ' 元');
-        lines.push('有效个人劳务合计：' + this.plain(f.totalValidLabor) + ' 元｜公账总收入：' + this.plain(f.publicIncome) +
-          ' 元｜对外费用：' + this.plain(f.totalExternalExpenses) + ' 元｜公账净池：' + this.plain(f.publicNetPool) + ' 元');
-        lines.push('财务专户应有余额：' + this.plain(f.walletTheoretical) + ' 元｜对账：' + (f.balanced ? '完全配平' : '差额告警 ' + this.money(f.diff)));
+        lines.push('累计收到：' + this.plain(f.totalReceived) + ' 元｜已退给学生：' + this.plain(f.totalRefunded) +
+          ' 元｜实际留下：' + this.plain(f.totalReceived - f.totalRefunded) + ' 元');
+        lines.push('个人应得劳务合计：' + this.plain(f.totalValidLabor) + ' 元｜公账收入：' + this.plain(f.publicIncome) +
+          ' 元｜团队支出：' + this.plain(f.totalExternalExpenses) + ' 元｜公账结余：' + this.plain(f.publicNetPool) + ' 元');
+        lines.push('微信公款应该还剩：' + this.plain(f.walletTheoretical) + ' 元｜对账：' + (f.balanced ? '账对得上' : '还差 ' + this.money(f.diff)));
         lines.push('');
-        lines.push('个人收益：');
+        lines.push('四个人能拿多少：');
         this.memberRows.forEach((r) => {
-          lines.push('· ' + r.name + '（' + r.roleLabel + '）：已到手 ' + this.plain(r.received) + '｜本周待结 ' + this.plain(r.eligible) +
-            '｜冻结中 ' + this.plain(r.frozen) + '｜未结扣回 ' + this.plain(r.outstanding) + '｜待报销 ' + this.plain(r.reimburse) +
-            '｜预计分红 ' + this.plain(r.dividend) + '｜预计总到手 ' + this.plain(r.total) + ' 元');
+          lines.push('· ' + r.name + '（' + r.roleLabel + '）：已拿到 ' + this.plain(r.received) + '｜这周能结 ' + this.plain(r.eligible) +
+            '｜还没结算 ' + this.plain(r.frozen) + '｜还要扣款 ' + this.plain(r.outstanding) + '｜垫款还没还 ' + this.plain(r.reimburse) +
+            '｜预计分红 ' + this.plain(r.dividend) + '｜预计总共到手 ' + this.plain(r.total) + ' 元');
         });
         lines.push('');
         lines.push('库存：早鸟书 ' + this.inventory.earlyBookUsed + '/' + this.inventory.earlyBookLimit + '｜早鸟组合包 ' +
           this.inventory.earlyBundleUsed + '/' + this.inventory.earlyBundleLimit + '｜首批全程 ' + this.inventory.firstFullUsed + '/' + this.inventory.firstFullLimit);
-        lines.push('对账恒等式：财务专户应有余额 = 待发个人劳务净额 + 待报销成员垫付 + 公账净池');
+        lines.push('对账：微信公款应该还剩 = 还没发的劳务 + 还没还的垫款 + 公账结余');
         return lines.join('\n');
       },
 
@@ -1313,11 +1375,11 @@
         }
       },
 
-      async copyOverviewText() { await this.copyText(this.buildOverviewText(), '全期财务总览已复制'); },
+      async copyOverviewText() { await this.copyText(this.buildOverviewText(), '全期账目已复制'); },
 
       copyWeeklyReport() {
         const a = this.reportAudit;
-        if (!a) { this.showToast('还没有已复核的周结单可复制', 'warn'); return; }
+        if (!a) { this.showToast('还没有复核过的周结单可复制', 'warn'); return; }
         this.copyText(this.buildWeeklyReport(a), '微信周报已复制');
       },
 
@@ -1337,12 +1399,12 @@
       // ------------------------------------------------------ 团队配置
       async saveSubsidy(field, ev) {
         const pct = Number(ev.target.value);
-        if (!isFinite(pct) || pct < 0) { this.showToast('补贴比例必须为非负数', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
+        if (!isFinite(pct) || pct < 0) { this.showToast('辛苦费比例不能为负数', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
         const rate = pct / 100;
         const other = field === 'financeRate' ? F.n(this.data.meta.subsidyConfig.dispatcherRate) : F.n(this.data.meta.subsidyConfig.financeRate);
-        if (rate + other > 1.00001) { this.showToast('财务 + 派单补贴合计不能超过 100%', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
+        if (rate + other > 1.00001) { this.showToast('财务 + 派单辛苦费合计不能超过 100%', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
         const ok = await this.commitData((d) => { d.meta.subsidyConfig[field] = rate; },
-          '调整补贴比例 ' + field + ' → ' + pct + '%', { allowLocked: true, successMsg: '补贴比例已更新' });
+          '调整最后分账辛苦费 ' + field + ' → ' + pct + '%', { allowLocked: true, successMsg: '最后分账辛苦费已更新' });
         if (!ok) ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]);
       },
       async saveMemberRole(m, value) {
@@ -1361,6 +1423,69 @@
           else x.tags.push(tag);
         }, '调整成员方向标签 ' + m.name + ' ' + (has ? '移除 ' : '加入 ') + tag, { allowLocked: true });
         if (!ok && ev) ev.target.checked = has;
+      },
+
+      // ------------------------------------------------------ 学生标签选项（可自定义）
+      trackTagUsedCount(name) {
+        return (this.data.students || []).filter((s) => s.trackTag === name).length;
+      },
+      levelTagUsedCount(name) {
+        return (this.data.students || []).filter((s) => s.levelTag === name).length;
+      },
+      async addTrackTag() {
+        const name = String(this.tagDrafts.trackName || '').trim();
+        const prefix = String(this.tagDrafts.trackPrefix || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+        if (!name) { this.showToast('请先填写新方向名称', 'warn'); return false; }
+        if (name.length > 12) { this.showToast('方向名称请控制在 12 个字以内', 'warn'); return false; }
+        if (this.trackTags.includes(name)) { this.showToast('报考方向「' + name + '」已经存在', 'warn'); return false; }
+        if (!prefix) { this.showToast('请填编号前缀（1–4 位大写字母 / 数字，如 SE）', 'warn'); return false; }
+        const dup = this.trackOptions.find((t) => t.prefix === prefix);
+        if (dup) { this.showToast('编号前缀 ' + prefix + ' 已被方向「' + dup.name + '」使用', 'warn'); return false; }
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.tracks.push({ name, prefix });
+          // 新方向默认 4 位成员都能带，避免新增后无人可推荐；不需要可立即取消勾选。
+          d.members.forEach((m) => {
+            if (!Array.isArray(m.tags)) m.tags = [];
+            if (!m.tags.includes(name)) m.tags.push(name);
+          });
+        }, '新增学生报考方向 ' + name + '（编号前缀 ' + prefix + '）', {
+          allowLocked: true,
+          successMsg: '已新增报考方向「' + name + '」；4 位成员的「可带方向」已同步勾选，可按需取消。'
+        });
+        if (ok) { this.tagDrafts.trackName = ''; this.tagDrafts.trackPrefix = ''; }
+        return ok;
+      },
+      async removeTrackTag(name) {
+        if (this.trackOptions.length <= 1) { this.showToast('至少保留一个报考方向；可以先新增再删旧的。', 'warn'); return false; }
+        const used = this.trackTagUsedCount(name);
+        if (used) { this.showToast('还有 ' + used + ' 位学生的报考方向是「' + name + '」，不能删除。', 'warn'); return false; }
+        if (!systemConfirm('删除学生报考方向「' + name + '」？\n\n4 位成员的「可带方向」里也会同步移除它；已有历史记录不受影响。')) return false;
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.tracks = d.meta.tagConfig.tracks.filter((t) => t.name !== name);
+          d.members.forEach((m) => { m.tags = (m.tags || []).filter((t) => t !== name); });
+        }, '删除学生报考方向 ' + name, { allowLocked: true, successMsg: '已删除报考方向「' + name + '」' });
+        return ok;
+      },
+      async addLevelTag() {
+        const name = String(this.tagDrafts.levelName || '').trim();
+        if (!name) { this.showToast('请先填写新的难度 / 风险标签', 'warn'); return false; }
+        if (name.length > 16) { this.showToast('标签请控制在 16 个字以内', 'warn'); return false; }
+        if (this.levelTags.includes(name)) { this.showToast('难度 / 风险标签「' + name + '」已经存在', 'warn'); return false; }
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.levels.push(name);
+        }, '新增学生难度/风险标签 ' + name, { allowLocked: true, successMsg: '已新增学生标签「' + name + '」' });
+        if (ok) this.tagDrafts.levelName = '';
+        return ok;
+      },
+      async removeLevelTag(name) {
+        if (this.levelOptions.length <= 1) { this.showToast('至少保留一个难度 / 风险标签；可以先新增再删旧的。', 'warn'); return false; }
+        const used = this.levelTagUsedCount(name);
+        if (used) { this.showToast('还有 ' + used + ' 位学生的标签是「' + name + '」，不能删除。', 'warn'); return false; }
+        if (!systemConfirm('删除学生难度 / 风险标签「' + name + '」？\n\n已有历史记录不受影响。')) return false;
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.levels = d.meta.tagConfig.levels.filter((x) => x !== name);
+        }, '删除学生难度/风险标签 ' + name, { allowLocked: true, successMsg: '已删除学生标签「' + name + '」' });
+        return ok;
       },
 
       // ------------------------------------------------------ 设置

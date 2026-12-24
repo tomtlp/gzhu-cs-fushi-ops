@@ -11,13 +11,19 @@
   const TRACK_TAGS = ['计院', '网安', 'AI'];
   const TRACK_PREFIX = { 计院: 'CS', 网安: 'WA', AI: 'AI' };
   const LEVEL_TAGS = ['常规有项目', '零项目/跨考', '边缘分'];
+  // 可自定义的学生标签选项（存于 data.meta.tagConfig）。默认值与 PRD 一致：
+  // tracks = 报考方向（同时用于匹配成员「可带方向」）；levels = 难度 / 风险。
+  const DEFAULT_TAG_CONFIG = {
+    tracks: TRACK_TAGS.map((name) => ({ name, prefix: TRACK_PREFIX[name] || 'XX' })),
+    levels: LEVEL_TAGS.slice()
+  };
   const EXPENSE_CATEGORIES = [
     '书籍打印费',
     '快递与包材费',
     '推广宣发费',
     '微信提现手续费',
     '直播或打包补贴',
-    '其他对外费用'
+    '其他团队支出'
   ];
 
   const DEFAULT_MEMBERS = [
@@ -73,8 +79,9 @@
   const TIER = Object.fromEntries(TIER_LIST.map((t) => [t.code, t]));
 
   // 三种标准全程：目标总劳务（含 mock 200）与全程主带费。
-  const FULL_LABOR_TOTAL = { 1299: 950, 1599: 1150 };
-  const FULL_MENTOR_FEE_DIRECT = { 1299: 750, 1599: 950 };
+  // 2026-12-24 调整：全程个人劳务统一为 800 / 1000（含模拟 200），主带费 600 / 800。
+  const FULL_LABOR_TOTAL = { 1299: 800, 1599: 1000 };
+  const FULL_MENTOR_FEE_DIRECT = { 1299: 600, 1599: 800 };
 
   // ---------------------------------------------------------------- 基础工具
   const n = (v) => (typeof v === 'number' ? (isFinite(v) ? v : 0) : (parseFloat(v) || 0));
@@ -127,6 +134,50 @@
     return `${prefix}-${String(max + 1).padStart(w, '0')}`;
   }
 
+  // ---------------------------------------------------------------- 学生标签配置
+  /** 规整 / 补全可自定义标签；旧数据没有 tagConfig 时回退默认值。 */
+  function normalizeTagConfig(raw) {
+    const def = clone(DEFAULT_TAG_CONFIG);
+    if (!raw || typeof raw !== 'object') return def;
+    const tracks = [];
+    const seenT = new Set();
+    (Array.isArray(raw.tracks) ? raw.tracks : []).forEach((t, i) => {
+      let name = '';
+      let prefix = '';
+      if (typeof t === 'string') {
+        name = t.trim();
+        prefix = TRACK_PREFIX[name] || '';
+      } else if (t && typeof t === 'object') {
+        name = String(t.name || '').trim();
+        prefix = String(t.prefix || TRACK_PREFIX[name] || '').trim();
+      }
+      if (!name || seenT.has(name)) return;
+      seenT.add(name);
+      const p = prefix.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || ('D' + (i + 1));
+      tracks.push({ name, prefix: p });
+    });
+    if (!tracks.length) def.tracks.forEach((t) => tracks.push(t));
+    const levels = [];
+    const seenL = new Set();
+    (Array.isArray(raw.levels) ? raw.levels : []).forEach((l) => {
+      const name = (typeof l === 'string' ? l : String((l && l.name) || '')).trim();
+      if (!name || seenL.has(name)) return;
+      seenL.add(name);
+      levels.push(name);
+    });
+    if (!levels.length) def.levels.forEach((l) => levels.push(l));
+    return { tracks, levels };
+  }
+
+  function getTagConfig(data) {
+    return normalizeTagConfig(data && data.meta ? data.meta.tagConfig : null);
+  }
+
+  /** 「零项目/跨考」类难度标签（名称里带这些字眼）参与零项目专项负载排序。 */
+  function isZeroProjectLevelTag(tag) {
+    return /零项目|跨考|零基础|无项目/.test(String(tag || ''));
+  }
+
   // ---------------------------------------------------------------- 默认/规整数据
   function defaultData() {
     return {
@@ -134,7 +185,8 @@
         earlyBookLimit: 50,
         earlyBundleLimit: 30,
         firstFullLimit: 6,
-        subsidyConfig: { financeRate: 0, dispatcherRate: 0 }
+        subsidyConfig: { financeRate: 0, dispatcherRate: 0 },
+        tagConfig: clone(DEFAULT_TAG_CONFIG)
       },
       members: clone(DEFAULT_MEMBERS),
       students: [],
@@ -162,6 +214,7 @@
     d.meta.firstFullLimit = n(d.meta.firstFullLimit) || 6;
     d.meta.subsidyConfig.financeRate = n(d.meta.subsidyConfig.financeRate);
     d.meta.subsidyConfig.dispatcherRate = n(d.meta.subsidyConfig.dispatcherRate);
+    d.meta.tagConfig = normalizeTagConfig(d.meta.tagConfig);
     if (!Array.isArray(d.members) || !d.members.length) d.members = def.members;
     d.members.forEach((m) => {
       if (!Array.isArray(m.tags)) m.tags = [];
@@ -180,6 +233,7 @@
       s.refund.refundAmount = n(s.refund.refundAmount);
       s.lockInStatus = s.lockInStatus || 'none';
       s.lockInExpireAt = s.lockInExpireAt || '';
+      s.lockRegisteredAt = s.lockRegisteredAt || '';
     });
 
     d.books.forEach((b) => {
@@ -509,6 +563,27 @@
     };
   }
 
+  /**
+   * 首批 1299 优先锁位队列（新商业模式：组合包自动获得，不需要手动标记）。
+   * 候选 = 未退费、当前仍是 01+02 组合包（含买书补 60 / 规划补书）的学生；
+   * 按「进入组合包的时间」先后排序，前「剩余首批名额」位为优先锁位，其余候补。
+   * 升为全程 / 退费后自动移出队列。
+   */
+  function firstFullLockQueue(data) {
+    const inv = inventory(data);
+    const slots = Math.max(0, inv.firstFullLimit - inv.firstFullUsed);
+    const rows = (data.students || []).map((s, idx) => ({ s, idx })).filter(({ s }) =>
+      !isRefunded(s) && (s.currentTier === 'bundle_early' || s.currentTier === 'bundle_reg')
+    );
+    const ts = (s) => s.lockRegisteredAt || (s.payments && s.payments[0] && s.payments[0].date) || '';
+    rows.sort((a, b) => String(ts(a.s)).localeCompare(String(ts(b.s))) || a.idx - b.idx);
+    return rows.map(({ s }, i) => ({
+      studentId: s.id, wechat: s.wechat, tier: s.currentTier,
+      rank: i + 1, lockRegisteredAt: s.lockRegisteredAt || '',
+      state: i < slots ? 'locked' : 'waitlist'
+    }));
+  }
+
   // ---------------------------------------------------------------- 推荐派单
   /** 当前负载：未结课全程 / 其中零项目跨考 / 未完成规划。 */
   function memberLoads(data) {
@@ -523,7 +598,7 @@
       if (loads[m.assignee]) {
         loads[m.assignee].activeMentor += 1;
         const s = studentById(data, m.studentId);
-        if (s && s.levelTag === '零项目/跨考') loads[m.assignee].zeroProjectMentor += 1;
+        if (s && isZeroProjectLevelTag(s.levelTag)) loads[m.assignee].zeroProjectMentor += 1;
       }
     });
     data.plannings.forEach((p) => {
@@ -595,7 +670,9 @@
    * 可传入 now（Date / 时间戳）方便测试与复现。
    */
   function suggestStudentId(data, trackTag, now) {
-    const prefix = '27-' + (TRACK_PREFIX[trackTag] || 'XX') + '-';
+    const cfg = getTagConfig(data);
+    const track = cfg.tracks.find((t) => t.name === trackTag);
+    const prefix = '27-' + (track ? track.prefix : 'XX') + '-';
     const t = now === undefined ? new Date() : (now instanceof Date ? now : new Date(now));
     const stamp = t.getFullYear() + pad2(t.getMonth() + 1) + pad2(t.getDate()) + '-' +
       pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds());
@@ -830,6 +907,22 @@
   }
 
   /** 退费估算（只算不写）。opts: partialSettlement, mockRefund150, customAmount */
+  function singleRefundAmount(data, s) {
+    if (s.currentTier === 'book_early' || s.currentTier === 'book_reg') {
+      const b = data.books.find((x) => x.studentId === s.id);
+      return b && !b.shipped ? n(s.bookPrice) : 0;
+    }
+    if (s.currentTier === 'plan_only') {
+      const p = data.plannings.find((x) => x.studentId === s.id && !x.voided);
+      return p && !p.proofDone && !p.paidWeek ? n(s.totalPaid) : 0;
+    }
+    if (s.currentTier === 'mock_only') {
+      const m = data.mocks.find((x) => x.studentId === s.id && !x.voided);
+      return m && !m.proofDone && !m.paidWeek ? n(s.totalPaid) : 0;
+    }
+    return 0;
+  }
+
   function quoteRefund(data, s, node, opts) {
     const o = opts || {};
     const paid = n(s.totalPaid);
@@ -843,6 +936,7 @@
     else if (node === 'B') amount = roundYuan(base * 0.4) + bookRefund;
     else if (node === 'C') amount = bookRefund + (o.mockRefund150 ? 150 : 0);
     else if (node === 'D') amount = roundYuan(o.customAmount || 0) + bookRefund;
+    else if (node === 'S') amount = singleRefundAmount(data, s);
     return { serviceBase: base, bookPending, bookRefund, amount: round2(amount) };
   }
 
@@ -878,14 +972,14 @@
         out.push({
           code: 'full_1299', label: '升级全程 · 首批 1299',
           delta: round2(1299 - n(s.totalPaid)), blocked,
-          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 950'
+          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 800（含模拟 200，已记规划不重复记）'
         });
       }
       if (s.totalPaid < 1599) {
         out.push({
           code: 'full_1599', label: '升级全程 · 后续 1599',
           delta: round2(1599 - n(s.totalPaid)),
-          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 1150'
+          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 1000（含模拟 200，已记规划不重复记）'
         });
       }
     } else if (s.currentTier === 'full_1299') {
@@ -917,8 +1011,9 @@
     assert(tier, '请选择标准套餐');
     assert(p.studentId && String(p.studentId).trim(), '请填写学生编号');
     assert(p.wechat && String(p.wechat).trim(), '请填写微信简写备注');
-    assert(TRACK_TAGS.includes(p.trackTag), '请选择方向标签');
-    assert(LEVEL_TAGS.includes(p.levelTag), '请选择难度标签');
+    const tagCfg = getTagConfig(draft);
+    assert(tagCfg.tracks.some((t) => t.name === p.trackTag), '请选择报考方向');
+    assert(tagCfg.levels.includes(p.levelTag), '请选择难度 / 风险标签');
     assert(!studentById(draft, p.studentId), '学生编号已存在；老客请用「老客升级」');
     const inv = inventory(draft);
     if (tier.earlyBook) assert(inv.earlyBookUsed < inv.earlyBookLimit, `早鸟书池已满（${inv.earlyBookUsed}/${inv.earlyBookLimit}），请改原价套餐`);
@@ -927,8 +1022,6 @@
 
     const kind = tier.kind;
     const date = p.paidDate || todayStr();
-    const lockFull = !!p.lockFull && kind !== 'full';
-    if (lockFull) assert(p.lockInExpireAt, '请填写首批全程优先锁位的截止日');
     assert(kind !== 'full' || p.mentorAssignee, '请选择全程主带人');
     assert((kind !== 'plan' && kind !== 'bundle') || p.planAssignee, '请选择 30 分钟规划跟进人');
     if (kind === 'mock' || kind === 'full') validateMockSeats(p.leadMemberId, p.assistMemberId, !!p.assistOutsourced);
@@ -939,8 +1032,9 @@
       trackTag: p.trackTag,
       levelTag: p.levelTag,
       currentTier: tier.code,
-      lockInStatus: lockFull ? 'locked' : 'none',
-      lockInExpireAt: lockFull ? p.lockInExpireAt : '',
+      lockRegisteredAt: kind === 'bundle' ? new Date().toISOString() : '',
+      lockInStatus: 'none',
+      lockInExpireAt: '',
       totalPaid: tier.price,
       bookPrice: tier.bookPrice || 0,
       payments: [{ date, action: '新购_' + tier.shortName, amount: tier.price }],
@@ -1016,6 +1110,7 @@
       s.totalPaid = round2(n(s.totalPaid) + 60);
       s.payments.push({ date, action: '升级_补30分钟规划', amount: 60 });
       s.currentTier = s.totalPaid === 159 ? 'bundle_early' : 'bundle_reg';
+      s.lockRegisteredAt = new Date().toISOString();
       return { delta: 60, targetTier: s.currentTier };
     }
 
@@ -1032,6 +1127,7 @@
       s.totalPaid = round2(n(s.totalPaid) + 59);
       s.payments.push({ date, action: '升级_补购实体书（对齐188原价组合包）', amount: 59 });
       s.currentTier = 'bundle_reg';
+      s.lockRegisteredAt = new Date().toISOString();
       return { delta: 59, targetTier: 'bundle_reg' };
     }
 
@@ -1123,18 +1219,22 @@
     return { delta, targetTier: p.option };
   }
 
-  /** 退费。node: A/B/C/D；opts: partialSettlement, mockRefund150, responsibleMemberId, customAmount, note */
+  /** 退费。node: A/B/C/D（全程三档 + 特殊 D）/ S（单项未开展退费）；opts: partialSettlement, mockRefund150, responsibleMemberId, customAmount, note */
   function applyRefund(draft, p) {
     const s = studentById(draft, p.studentId);
     assert(s, '找不到学生');
     assert(!isRefunded(s), '该生已退费，不能重复操作');
     const node = p.node;
-    assert(['A', 'B', 'C', 'D'].includes(node), '请选择退费档位');
+    assert(['A', 'B', 'C', 'D', 'S'].includes(node), '请选择退费档位');
     const date = p.date || todayStr();
     const quote = quoteRefund(draft, s, node, p);
     assert(quote.amount >= 0, '退款金额不能为负');
 
-    if (node === 'A') {
+    if (node === 'S') {
+      assert(['book_early', 'book_reg', 'plan_only', 'mock_only'].includes(s.currentTier), '单项退费仅适用于纯书 / 单买规划 / 单买模拟');
+      assert(quote.amount > 0, '按单项规则当前没有可退金额（已寄出 / 已开展 / 已排班）');
+      voidUnpaidLaborDraft(draft, s.id);
+    } else if (node === 'A') {
       voidUnpaidLaborDraft(draft, s.id);
     } else if (node === 'B') {
       // 规划 60 保留；全程填折算费并直接解锁；未做模拟 voided。
@@ -1185,17 +1285,18 @@
 
   // ---------------------------------------------------------------- 导出
   const API = {
-    ROLE_LABELS, TRACK_TAGS, TRACK_PREFIX, LEVEL_TAGS, EXPENSE_CATEGORIES,
+    ROLE_LABELS, TRACK_TAGS, TRACK_PREFIX, LEVEL_TAGS, DEFAULT_TAG_CONFIG, EXPENSE_CATEGORIES,
     DEFAULT_MEMBERS, TIER_LIST, TIER, FULL_LABOR_TOTAL, FULL_MENTOR_FEE_DIRECT,
     n, round2, roundYuan, clone, sum, fmtMaybe, dateStr, todayStr, datePlusDays,
-    isoWeekLabel, nextId, defaultData, normalizeData, isRefunded,
+    isoWeekLabel, nextId, normalizeTagConfig, getTagConfig, isZeroProjectLevelTag,
+    defaultData, normalizeData, isRefunded,
     memberById, studentById, memberName,
     planningValid, planningPaid, planningEligible,
     mentorValidFee, mentorPaidAmount, mentorEligibleAmount, mentorFrozenAmount,
     mockTotal, mockValid, mockPaid, mockEligible,
     clawbackSettledAmount, clawbackOutstanding,
     studentValidGross, studentValidLabor, memberAllocations,
-    calcDividends, computeFinancials, inventory, memberLoads, rankedCandidates,
+    calcDividends, computeFinancials, inventory, firstFullLockQueue, memberLoads, rankedCandidates,
     recommendAssignee, recommendationReason, upgradeDefaultMentor, suggestStudentId,
     buildSettlement, makeAudit, markAuditPaid, capMentorToPaid, voidUnpaidLaborDraft,
     studentPaidLabor, quoteRefund, activeOf, activePlanningsOf, activeMocksOf,

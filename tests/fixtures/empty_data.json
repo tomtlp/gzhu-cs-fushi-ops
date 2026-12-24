@@ -6,6 +6,27 @@
     "subsidyConfig": {
       "financeRate": 0,
       "dispatcherRate": 0
+    },
+    "tagConfig": {
+      "tracks": [
+        {
+          "name": "计院",
+          "prefix": "CS"
+        },
+        {
+          "name": "网安",
+          "prefix": "WA"
+        },
+        {
+          "name": "AI",
+          "prefix": "AI"
+        }
+      ],
+      "levels": [
+        "常规有项目",
+        "零项目/跨考",
+        "边缘分"
+      ]
     }
   },
   "members": [

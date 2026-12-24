@@ -361,6 +361,19 @@ a { color: var(--brass); }
 .balance-chip.ok { background: var(--jade-soft); color: var(--jade); border: 1px solid #b9d7cb; }
 .balance-chip.bad { background: var(--red-soft); color: var(--red); border: 1px solid #e7beb7; }
 
+.ledger-card { padding: 0; overflow: hidden; }
+.reconcile-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 20px; cursor: pointer; list-style: none; }
+.reconcile-summary::-webkit-details-marker { display: none; }
+.reconcile-summary-main { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.reconcile-title { margin-top: 2px; font-family: var(--serif); font-size: 20px; font-weight: 600; }
+.reconcile-sub { margin-top: 2px; font-size: 10.5px; color: var(--muted); }
+.reconcile-summary-right { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 10px; }
+.reconcile-toggle { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--brass-deep); white-space: nowrap; }
+.reconcile-toggle::after { content: "▾"; font-size: 9px; }
+.reconcile-details[open] .reconcile-toggle::after { content: "▴"; }
+.reconcile-details[open] .reconcile-summary { border-bottom: 1px solid var(--line); }
+.reconcile-details .ledger-grid { padding: 13px 20px 0; }
+.reconcile-details .ledger-foot { margin: 12px 20px 15px; }
 .ledger-grid { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 10px; align-items: stretch; }
 .ledger-col { background: var(--paper-2); border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px 13px; min-width: 0; }
 .ledger-col h3 { font-size: 11.5px; margin: 0 0 4px; color: var(--ink-2); font-weight: 600; letter-spacing: .03em; }
@@ -395,6 +408,20 @@ a { color: var(--brass); }
 .toolbar-hint { color: var(--muted); font-size: 10.5px; line-height: 1.55; }
 .toolbar-right { margin-left: auto; }
 .empty-mini { font-size: 11px; color: var(--muted); padding: 12px 4px; line-height: 1.7; }
+.lock-queue { background: linear-gradient(120deg, #fbf5e8, #f8efdf); border: 1px solid #ddcaab; border-radius: 12px; padding: 10px 13px 9px; margin-bottom: 12px; }
+.lock-queue-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 5px; }
+.lock-queue-head h3 { margin: 2px 0 0; font-family: var(--serif); font-size: 16px; font-weight: 600; }
+.lock-queue-slots { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.lock-queue-slots b { font-size: 15px; color: var(--brass-deep); }
+.lock-queue-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+.lock-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 7px; font-size: 10px; background: var(--paper); color: var(--ink-2); }
+.lock-chip b { color: var(--brass-deep); }
+.lock-chip small { font-size: 9px; color: var(--muted); }
+.lock-chip em { font-style: normal; font-size: 8.5px; padding: 0 4px; border-radius: 3px; background: var(--brass-soft); color: var(--brass-deep); }
+.lock-chip.waitlist { opacity: .68; border-style: dashed; }
+.lock-chip.waitlist em { background: var(--paper-3); color: var(--muted); }
+.lock-queue-empty { margin: 3px 0 4px; font-size: 10.5px; color: var(--muted); }
+.lock-queue-note { margin: 4px 0 0; font-size: 9.5px; color: var(--muted); line-height: 1.65; }
 .page-footer { margin-top: 24px; padding-top: 13px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 20px; font-size: 10px; color: var(--muted-2); }
 
 /* ---------------------------------------------------------------- SOP controls */
@@ -463,6 +490,47 @@ a { color: var(--brass); }
 .member-config .inline-select { max-width: 75px; }
 .tag-checks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--muted); }
 .tag-checks label { display: inline-flex; align-items: center; gap: 3px; }
+
+/* 学生标签（自定义选项）与套餐详情 */
+.config-details summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.config-details summary::-webkit-details-marker { display: none; }
+.config-details summary::before { content: "▸"; color: var(--brass); font-size: 10px; width: 9px; }
+.config-details[open] summary::before { content: "▾"; }
+.config-details[open] summary { margin-bottom: 7px; }
+.config-details summary small { font-size: 9.5px; font-weight: 400; color: var(--muted); }
+.tag-manage-group { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.tag-manage-group:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.tag-manage-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 10.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 5px; }
+.tag-manage-title small { font-weight: 400; color: var(--muted); font-size: 9.5px; }
+.tag-manage-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag-edit { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--paper-2); padding: 2px 4px 2px 8px; font-size: 10px; line-height: 1.5; color: var(--ink-2); }
+.tag-edit > small { font-size: 8.5px; color: var(--brass); letter-spacing: .04em; }
+.tag-used { font-size: 8.5px; color: var(--muted); background: var(--paper-3); border-radius: 3px; padding: 0 3px; }
+.tag-x { border: 0; background: transparent; width: 16px; height: 16px; border-radius: 50%; color: var(--muted); font-size: 13px; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.tag-x:hover:not(:disabled) { background: var(--red-soft); color: var(--red); }
+.tag-add-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 6px 0 2px; }
+.tag-add-row .inline-input { font-size: 10px; padding: 4px 6px; }
+.tag-add-input { flex: 1 1 115px; min-width: 80px; }
+.tag-add-prefix { width: 97px; flex: 0 0 auto; }
+.tag-add-row .btn { flex: 0 0 auto; }
+.student-tags-box { border: 1px solid var(--line); background: var(--paper-2); border-radius: 10px; padding: 9px 12px 1px; margin: 0 0 10px; }
+.student-tags-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
+.student-tags-head strong { font-size: 11.5px; color: var(--ink-2); }
+.student-tags-head span { font-size: 9.5px; color: var(--muted); }
+.student-tags-box .field { margin-bottom: 8px; }
+.tier-detail { border: 1px solid var(--line); border-left: 3px solid var(--brass-2); background: #fffcf6; border-radius: 9px; padding: 8px 12px 8px; margin: 0 0 12px; }
+.tier-detail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+.tier-detail-head .kicker { display: block; font-size: 8px; margin-bottom: 1px; }
+.tier-detail-head h4 { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.3; font-weight: 600; }
+.tier-detail-price { font-family: var(--serif); font-size: 21px; line-height: 1.2; font-weight: 600; color: var(--brass-deep); white-space: nowrap; }
+.tier-detail-list { list-style: disc; margin: 0; padding-left: 17px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 20px; font-size: 10.5px; line-height: 1.65; color: var(--ink-2); }
+.tier-detail-list li::marker { color: var(--brass); }
+.tier-split { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--line); }
+.tier-split-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tier-split-cell small { font-size: 9px; color: var(--muted); letter-spacing: .01em; }
+.tier-split-cell strong { font-family: var(--serif); font-size: 18px; line-height: 1.2; font-weight: 600; color: var(--ink); }
+.tier-split-cell span { font-size: 9.5px; line-height: 1.55; color: var(--ink-2); }
+.tier-split-note { grid-column: 1 / -1; margin: 0; font-size: 9.5px; line-height: 1.65; color: var(--muted); }
 
 /* ---------------------------------------------------------------- modals */
 .modal-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 25, 31, .56); backdrop-filter: blur(4px); overflow-y: auto; }
@@ -573,6 +641,11 @@ a { color: var(--brass); }
 }
 @media (max-width: 820px) {
   .mobile-scroll-tip { display: block; margin: -9px 0 11px; font-size: 10.5px; color: var(--muted); text-align: right; }
+  .tier-detail-list { grid-template-columns: 1fr; }
+  .tier-split { grid-template-columns: 1fr; }
+  .reconcile-summary { padding: 12px 14px; flex-wrap: wrap; }
+  .reconcile-details .ledger-grid { padding: 10px 13px 0; }
+  .reconcile-details .ledger-foot { margin: 10px 13px 12px; }
   .main { padding: 18px 14px 26px; }
   .topbar-inner { padding: 8px 13px; }
   .topbar .brand-copy small { display: none; }
@@ -661,12 +734,12 @@ a { color: var(--brass); }
         <h1>项目<br>协作台</h1>
         <p class="login-tag">四个人，一条账。</p>
       </div>
-      <p class="login-lead">从录新单、派单、SOP 进度，到周结双人复核和终局分红。一本账，每个人都能对上。</p>
+      <p class="login-lead">从录新单、派单、进度记录，到每周结算双人核对和最后分红。一本账，每个人都能对上。</p>
       <div class="login-features">
-        <div class="login-feature"><span class="ico" v-html="icon('Scale')"></span><div><strong>财务专户恒等式</strong><span>每一笔钱都有去向，左右必须配平</span></div></div>
+        <div class="login-feature"><span class="ico" v-html="icon('Scale')"></span><div><strong>钱数对账</strong><span>每一笔钱都有去处，左右对得上</span></div></div>
         <div class="login-feature"><span class="ico" v-html="icon('UserCheck')"></span><div><strong>不抢单 · 标签推荐</strong><span>方向、难度、负载一起看；首接负责制</span></div></div>
-        <div class="login-feature"><span class="ico" v-html="icon('Wallet')"></span><div><strong>周结双人复核</strong><span>财务提交，另一名成员复核，再确认打款</span></div></div>
-        <div class="login-feature"><span class="ico" v-html="icon('ShieldCheck')"></span><div><strong>专户对账</strong><span>直付 / 垫付报销，一分钱都能追溯</span></div></div>
+        <div class="login-feature"><span class="ico" v-html="icon('Wallet')"></span><div><strong>周结双人复核</strong><span>财务提交，另一名成员复核，再确认转账</span></div></div>
+        <div class="login-feature"><span class="ico" v-html="icon('ShieldCheck')"></span><div><strong>公款与垫款</strong><span>公款直接付 / 成员先垫，一分钱都查得到</span></div></div>
       </div>
       <div class="login-team">
         <span v-for="m in loginMembers" :key="m.id" class="login-team-chip"><b>{{ m.name }}</b><small>{{ roleLabel(m.role) }}</small></span>
@@ -772,29 +845,29 @@ a { color: var(--brass); }
       <!-- 顶部 5 张核心指标 -->
       <div class="kpi-grid">
         <div class="kpi-card kpi-ink">
-          <div class="kpi-top"><span>财务专户应有余额</span><span class="ico" v-html="icon('WalletCards')"></span></div>
+          <div class="kpi-top"><span>微信公款应该还剩</span><span class="ico" v-html="icon('WalletCards')"></span></div>
           <div class="kpi-value" data-testid="kpi-wallet">{{ money(financial.walletTheoretical) }}</div>
-          <div class="kpi-sub"><span class="status-dot" :class="financial.balanced ? 'ok' : 'bad'"></span>{{ financial.balanced ? '恒等式完全配平' : '差额告警 ' + money(financial.diff) }}</div>
+          <div class="kpi-sub"><span class="status-dot" :class="financial.balanced ? 'ok' : 'bad'"></span>{{ financial.balanced ? '账对得上' : '还差 ' + money(financial.diff) }}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>本周待打款（劳务+报销）</span><span class="ico" v-html="icon('Banknote')"></span></div>
+          <div class="kpi-top"><span>本周要发（劳务+还垫款）</span><span class="ico" v-html="icon('Banknote')"></span></div>
           <div class="kpi-value" data-testid="kpi-payable">{{ money(payableNow) }}</div>
-          <div class="kpi-sub">劳务 {{ money(settleView ? settleView.totalLaborPaid : 0) }} · 待报销 {{ money(financial.pendingReimburse) }}</div>
+          <div class="kpi-sub">劳务 {{ money(settleView ? settleView.totalLaborPaid : 0) }} · 还要还成员 {{ money(financial.pendingReimburse) }}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>冻结劳务池</span><span class="ico" v-html="icon('Hourglass')"></span></div>
+          <div class="kpi-top"><span>还没结算的劳务</span><span class="ico" v-html="icon('Hourglass')"></span></div>
           <div class="kpi-value">{{ money(financial.frozenMentor + financial.pendingMock) }}</div>
-          <div class="kpi-sub">全程未解锁 {{ money(financial.frozenMentor) }} · 待面模拟 {{ money(financial.pendingMock) }}</div>
+          <div class="kpi-sub">全程未解锁 {{ money(financial.frozenMentor) }} · 待做模拟 {{ money(financial.pendingMock) }}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>对外费用累计（含待报销）</span><span class="ico" v-html="icon('Receipt')"></span></div>
+          <div class="kpi-top"><span>团队支出（含还没还的）</span><span class="ico" v-html="icon('Receipt')"></span></div>
           <div class="kpi-value">{{ money(financial.totalExternalExpenses) }}</div>
-          <div class="kpi-sub">专户直付 {{ money(financial.directExpenses) }} · 待报销 {{ money(financial.pendingReimburse) }}</div>
+          <div class="kpi-sub">公款直接付 {{ money(financial.directExpenses) }} · 还要还成员 {{ money(financial.pendingReimburse) }}</div>
         </div>
         <div class="kpi-card kpi-brass">
-          <div class="kpi-top"><span>公账净池（含每人预计分红）</span><span class="ico" v-html="icon('PiggyBank')"></span></div>
+          <div class="kpi-top"><span>公账结余（含每人预计分红）</span><span class="ico" v-html="icon('PiggyBank')"></span></div>
           <div class="kpi-value">{{ money(financial.publicNetPool) }}</div>
-          <div class="kpi-sub">预计人均分红 {{ money(financial.dividends.basePer) }} <span v-if="financial.dividends.totalSubsidy > 0">（已扣补贴 {{ money(financial.dividends.totalSubsidy) }}）</span></div>
+          <div class="kpi-sub">预计每人分红 {{ money(financial.dividends.basePer) }} <span v-if="financial.dividends.totalSubsidy > 0">（先给财务 / 派单辛苦费 {{ money(financial.dividends.totalSubsidy) }}）</span></div>
         </div>
       </div>
 
@@ -823,7 +896,7 @@ a { color: var(--brass); }
           <button class="btn btn-primary" type="button" @click="openNewOrder()" :disabled="auditLocked" data-testid="quick-new"><span class="ico" v-html="icon('Plus')"></span>录新单</button>
           <button class="btn btn-outline" type="button" @click="openUpgrade()" :disabled="auditLocked" data-testid="quick-upgrade"><span class="ico" v-html="icon('ArrowUpRight')"></span>老客升级</button>
           <button class="btn btn-outline" type="button" @click="openRefund()" :disabled="auditLocked" data-testid="quick-refund"><span class="ico" v-html="icon('Undo2')"></span>登记退费</button>
-          <button class="btn btn-outline" type="button" @click="openExpense()" :disabled="auditLocked" data-testid="quick-expense"><span class="ico" v-html="icon('Receipt')"></span>记对外费用</button>
+          <button class="btn btn-outline" type="button" @click="openExpense()" :disabled="auditLocked" data-testid="quick-expense"><span class="ico" v-html="icon('Receipt')"></span>记团队支出</button>
         </div>
         <label class="search-box">
           <span class="ico" v-html="icon('Search')"></span>
@@ -851,63 +924,72 @@ a { color: var(--brass); }
       <!-- ============================== 01 财务总览 ============================== -->
       <section v-if="view === 'overview'" data-testid="panel-overview">
         <div class="card ledger-card">
-          <div class="card-head">
-            <div><p class="kicker">RECONCILIATION</p><h2>财务专户恒等式对账</h2></div>
-            <div class="balance-chip" :class="financial.balanced ? 'ok' : 'bad'">
-              <span class="ico" v-html="icon(financial.balanced ? 'CircleCheck' : 'CircleAlert')"></span>{{ financial.balanced ? '完全配平' : '差额告警 ' + money(financial.diff) }}
+          <details class="reconcile-details" :open="!financial.balanced" data-testid="reconcile-card">
+            <summary class="reconcile-summary">
+              <span class="reconcile-summary-main">
+                <span class="kicker">RECONCILIATION</span>
+                <span class="reconcile-title">钱数对账</span>
+                <span class="reconcile-sub">平时可以跳过，看「账对得上」就行；想核对每一笔时点开</span>
+              </span>
+              <span class="reconcile-summary-right">
+                <span class="balance-chip" :class="financial.balanced ? 'ok' : 'bad'">
+                  <span class="ico" v-html="icon(financial.balanced ? 'CircleCheck' : 'CircleAlert')"></span>{{ financial.balanced ? '账对得上' : '还差 ' + money(financial.diff) }}
+                </span>
+                <span class="reconcile-toggle">看明细</span>
+              </span>
+            </summary>
+            <div class="ledger-grid">
+              <div class="ledger-col">
+                <h3>微信公款进出</h3>
+                <div class="ledger-row"><span>＋ 累计收到</span><b>{{ money(financial.totalReceived) }}</b></div>
+                <div class="ledger-row"><span>− 已经退给学生的钱</span><b>{{ money(financial.totalRefunded) }}</b></div>
+                <div class="ledger-row"><span>− 已经发的劳务（扣完过失款）</span><b>{{ money(financial.paidNetLabor) }}</b></div>
+                <div class="ledger-row"><span>− 公款直接付的支出</span><b>{{ money(financial.directExpenses) }}</b></div>
+                <div class="ledger-row"><span>− 已经还掉的成员垫款</span><b>{{ money(financial.reimbursedAdvance) }}</b></div>
+                <div class="ledger-total"><span>孔文辉微信公款应该还剩</span><b>{{ money(financial.walletTheoretical) }}</b></div>
+              </div>
+              <div class="ledger-eq"><span>=</span></div>
+              <div class="ledger-col">
+                <h3>这些钱该归谁</h3>
+                <div class="ledger-row"><span>＋ 这周能结的劳务 <small>已经留痕 / 解锁</small></span><b>{{ money(financial.eligibleGross) }}</b></div>
+                <div class="ledger-row"><span>＋ 全程还没解锁 <small>节点到了再发</small></span><b>{{ money(financial.frozenMentor) }}</b></div>
+                <div class="ledger-row"><span>＋ 模拟还没做</span><b>{{ money(financial.pendingMock) }}</b></div>
+                <div class="ledger-row"><span>＋ 规划还没留痕</span><b>{{ money(financial.unproofPlanning) }}</b></div>
+                <div class="ledger-row" v-if="financial.otherUnpaid"><span>＋ 其他还没结</span><b>{{ money(financial.otherUnpaid) }}</b></div>
+                <div class="ledger-row minus"><span>− 还没扣完的过失款</span><b>{{ money(financial.totalClawbackOutstanding) }}</b></div>
+                <div class="ledger-row"><span>＋ 还没还的成员垫款</span><b>{{ money(financial.pendingReimburse) }}</b></div>
+                <div class="ledger-row"><span>＋ 公账结余</span><b>{{ money(financial.publicNetPool) }}</b></div>
+                <div class="ledger-total"><span>合计</span><b>{{ money(financial.rightTotal) }}</b></div>
+              </div>
             </div>
-          </div>
-          <div class="ledger-grid">
-            <div class="ledger-col">
-              <h3>专户现金流水端</h3>
-              <div class="ledger-row"><span>＋ 累计总实收</span><b>{{ money(financial.totalReceived) }}</b></div>
-              <div class="ledger-row"><span>− 累计已退学生现金</span><b>{{ money(financial.totalRefunded) }}</b></div>
-              <div class="ledger-row"><span>− 已打款个人劳务（净）</span><b>{{ money(financial.paidNetLabor) }}</b></div>
-              <div class="ledger-row"><span>− 专户直付对外费用</span><b>{{ money(financial.directExpenses) }}</b></div>
-              <div class="ledger-row"><span>− 已报销成员垫付</span><b>{{ money(financial.reimbursedAdvance) }}</b></div>
-              <div class="ledger-total"><span>孔文辉专户理论应有余额</span><b>{{ money(financial.walletTheoretical) }}</b></div>
+            <div class="ledger-foot">
+              <div class="ledger-verdict" :class="financial.balanced ? 'ok' : 'bad'">
+                <span class="ico" v-html="icon(financial.balanced ? 'BadgeCheck' : 'TriangleAlert')"></span>
+                <span v-if="financial.balanced">左右账对得上 · 差额 ¥0 · 还没发的劳务 {{ money(financial.pendingLaborNet) }}</span>
+                <span v-else>有差额：{{ money(financial.diff) }}，请核查数据！</span>
+              </div>
+              <p>怎么算：微信公款应该还剩 = 累计收到 − 已经退给学生的钱 − 已经发的劳务（扣完过失款） − 公款直接付 − 已经还掉的成员垫款；另一边 = 还没发的劳务 + 还没还的垫款 + 公账结余。每次提交或确认转账都会自动重算。</p>
             </div>
-            <div class="ledger-eq"><span>=</span></div>
-            <div class="ledger-col">
-              <h3>资金归属权益端</h3>
-              <div class="ledger-row"><span>＋ 本周待结劳务 <small>已留痕 / 已解锁</small></span><b>{{ money(financial.eligibleGross) }}</b></div>
-              <div class="ledger-row"><span>＋ 全程冻结 <small>未解锁节点</small></span><b>{{ money(financial.frozenMentor) }}</b></div>
-              <div class="ledger-row"><span>＋ 待面模拟预算</span><b>{{ money(financial.pendingMock) }}</b></div>
-              <div class="ledger-row"><span>＋ 待留痕规划</span><b>{{ money(financial.unproofPlanning) }}</b></div>
-              <div class="ledger-row" v-if="financial.otherUnpaid"><span>＋ 其他未结</span><b>{{ money(financial.otherUnpaid) }}</b></div>
-              <div class="ledger-row minus"><span>− 未冲抵过失扣回</span><b>{{ money(financial.totalClawbackOutstanding) }}</b></div>
-              <div class="ledger-row"><span>＋ 待报销成员垫付</span><b>{{ money(financial.pendingReimburse) }}</b></div>
-              <div class="ledger-row"><span>＋ 公账净池</span><b>{{ money(financial.publicNetPool) }}</b></div>
-              <div class="ledger-total"><span>资金归属总额</span><b>{{ money(financial.rightTotal) }}</b></div>
-            </div>
-          </div>
-          <div class="ledger-foot">
-            <div class="ledger-verdict" :class="financial.balanced ? 'ok' : 'bad'">
-              <span class="ico" v-html="icon(financial.balanced ? 'BadgeCheck' : 'TriangleAlert')"></span>
-              <span v-if="financial.balanced">左右完全配平 · 差额 ¥0 · 待发个人劳务净额 {{ money(financial.pendingLaborNet) }}</span>
-              <span v-else>差额告警：{{ money(financial.diff) }}，请核查数据！</span>
-            </div>
-            <p>核对：财务专户应有余额 = 累计总实收 − 累计退费 − 已发劳务净额 − 专户直付 − 已报销垫付；右侧 = 待发个人劳务净额 + 待报销垫付 + 公账净池。每次提交 / 打款都会实时重算。</p>
-          </div>
+          </details>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <div><p class="kicker">EARNINGS · 4 MEMBERS</p><h2>个人收益全景</h2></div>
-            <span class="mini-note">已到手为扣除已冲抵扣回后的实收；「本周待结」只算已留痕 / 已解锁项</span>
+            <div><p class="kicker">EARNINGS · 4 MEMBERS</p><h2>四个人能拿多少</h2></div>
+            <span class="mini-note">「已拿到」是扣完过失款后的；「这周能结」只算已经留痕或解锁的</span>
           </div>
           <div class="table-wrap">
             <table class="data-table earnings-table" data-testid="member-earnings-table">
               <thead>
                 <tr>
                   <th>成员</th>
-                  <th class="num">已到手劳务</th>
-                  <th class="num">本周待结劳务</th>
-                  <th class="num" title="含未解锁全程节点、待面模拟、待留痕规划">冻结中劳务</th>
-                  <th class="num">过失扣回（未结）</th>
-                  <th class="num">待报销垫付</th>
-                  <th class="num">终局预计公账分红</th>
-                  <th class="num">预计总到手收入</th>
+                  <th class="num">已拿到</th>
+                  <th class="num">这周能结</th>
+                  <th class="num" title="含未解锁全程节点、待做模拟、规划还没留痕">还没结算的劳务</th>
+                  <th class="num">还要扣款</th>
+                  <th class="num">垫款还没还</th>
+                  <th class="num">最后预计分红</th>
+                  <th class="num">预计总共到手</th>
                 </tr>
               </thead>
               <tbody>
@@ -936,17 +1018,17 @@ a { color: var(--brass); }
               </tfoot>
             </table>
           </div>
-          <p class="table-note">「预计总到手收入」= 有效个人劳务（已到手 + 本周待结 + 冻结中 − 未结扣回） + 终局预计分红；<b>不含</b>待报销垫付本金（那是成员自己的钱，单独报销）。</p>
+          <p class="table-note">「预计总共到手」= 个人应得劳务（已拿到 + 这周能结 + 还没结算 − 还要扣款）+ 最后预计分红；<b>不含</b>垫款本金（那是成员自己的钱，会单独还）。</p>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <div><p class="kicker">REVENUE MIX</p><h2>业务线与套餐收入拆账</h2></div>
-            <span class="mini-note">按当前最终套餐归类；已退费学生统一落入「已退费单」不重复计</span>
+            <div><p class="kicker">REVENUE MIX</p><h2>套餐收入怎么分</h2></div>
+            <span class="mini-note">按当前最终套餐归类；已退费的学生单独列「已退费单」，不重复算</span>
           </div>
           <div class="table-wrap">
             <table class="data-table" data-testid="tier-table">
-              <thead><tr><th>当前套餐</th><th class="num">学生人数</th><th class="num">累计实收</th><th class="num">已退金额</th><th class="num">净实收</th><th class="num">切入有效个人劳务</th><th class="num">切入公账收入</th></tr></thead>
+              <thead><tr><th>当前套餐</th><th class="num">学生人数</th><th class="num">累计收到</th><th class="num">已退款</th><th class="num">实际留下</th><th class="num">分给个人</th><th class="num">留在公账</th></tr></thead>
               <tbody>
                 <tr v-for="r in tierRows" :key="r.key" :class="{ 'row-quiet': r.count === 0 }">
                   <td>{{ r.label }}</td><td class="num">{{ r.count }}</td><td class="num">{{ money(r.revenue) }}</td><td class="num">{{ money(r.refunded) }}</td><td class="num">{{ money(r.net) }}</td><td class="num">{{ money(r.valid) }}</td><td class="num">{{ money(r.pub) }}</td>
@@ -962,27 +1044,27 @@ a { color: var(--brass); }
         <div class="overview-split">
           <div class="card">
             <div class="card-head">
-              <div><p class="kicker">EXTERNAL COSTS</p><h2>对外费用分类统计</h2></div>
+              <div><p class="kicker">EXTERNAL COSTS</p><h2>团队支出分类统计</h2></div>
               <span class="mini-note">合计 {{ money(financial.totalExternalExpenses) }}</span>
             </div>
             <div class="expense-stats">
               <div v-for="e in expenseStats" :key="e.category" class="expense-stat" :class="{ 'is-zero': e.amount === 0 }">
                 <div class="expense-stat-head"><span>{{ e.category }} <small>{{ e.count }} 笔</small></span><strong>{{ money(e.amount) }}</strong></div>
                 <div class="expense-stat-bar"><span :style="{ width: e.pct + '%' }"></span></div>
-                <div class="expense-stat-meta"><span>占 {{ e.pct }}%</span><span>专户直付 {{ money(e.direct) }}</span><span>垫付待报销 {{ money(e.pendingAdvance) }}</span></div>
+                <div class="expense-stat-meta"><span>占 {{ e.pct }}%</span><span>公款直付 {{ money(e.direct) }}</span><span>成员先垫、还没还 {{ money(e.pendingAdvance) }}</span></div>
               </div>
-              <p v-if="financial.totalExternalExpenses === 0" class="empty-mini">还没有对外费用。记一笔后这里会按分类自动统计。</p>
+              <p v-if="financial.totalExternalExpenses === 0" class="empty-mini">还没有团队支出。记一笔后这里会按分类自动统计。</p>
             </div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <div><p class="kicker">WEEKLY AUDITS</p><h2>历史周结流水</h2></div>
-              <span class="mini-note">共 {{ auditsDesc.length }} 张</span>
+              <div><p class="kicker">WEEKLY AUDITS</p><h2>每周结算记录</h2></div>
+              <span class="mini-note">共 {{ auditsDesc.length }} 条</span>
             </div>
             <div class="table-wrap">
               <table class="data-table compact" data-testid="audit-history">
-                <thead><tr><th>周次</th><th>提交人</th><th>复核人</th><th class="num">打款劳务</th><th class="num">打款报销</th><th class="num">合计</th><th>状态</th></tr></thead>
+                <thead><tr><th>周次</th><th>提交人</th><th>复核人</th><th class="num">发的劳务</th><th class="num">还的垫款</th><th class="num">合计</th><th>状态</th></tr></thead>
                 <tbody>
                   <tr v-for="a in auditsDesc" :key="a.id || a.week + a.submittedAt">
                     <td><strong>{{ a.week }}</strong></td>
@@ -993,12 +1075,12 @@ a { color: var(--brass); }
                     <td class="num"><strong>{{ money(a.totalPaidOut) }}</strong></td>
                     <td><span class="status-pill" :class="auditStatusClass(a)">{{ auditStatusLabel(a) }}</span></td>
                   </tr>
-                  <tr v-if="!auditsDesc.length"><td colspan="7"><div class="empty-mini">还没有周结记录。去「周结与费用」提交第一张周结单。</div></td></tr>
+                  <tr v-if="!auditsDesc.length"><td colspan="7"><div class="empty-mini">还没有周结记录。去「周结与支出」提交第一张周结单。</div></td></tr>
                 </tbody>
               </table>
             </div>
             <div class="history-actions">
-              <button class="btn btn-outline btn-sm" type="button" @click="copyOverviewText"><span class="ico" v-html="icon('Copy')"></span>一键复制全期财务总览文本</button>
+              <button class="btn btn-outline btn-sm" type="button" @click="copyOverviewText"><span class="ico" v-html="icon('Copy')"></span>复制全期账目文字</button>
               <button class="btn btn-outline btn-sm" type="button" @click="downloadBackup"><span class="ico" v-html="icon('Download')"></span>下载 data.json 本地备份</button>
             </div>
           </div>
@@ -1044,25 +1126,31 @@ a { color: var(--brass); }
           <span class="toolbar-hint">显示 {{ visiblePlannings.length }} / {{ planningRows.length }} 条 · 未结前可改派；已发清单留痕后才进本周周结（60 元/单）</span>
           <button class="btn btn-outline btn-sm toolbar-right" type="button" @click="openNewOrder('plan_only')" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>录 30 分钟规划</button>
         </div>
+        <div class="lock-queue" data-testid="lock-queue">
+          <div class="lock-queue-head">
+            <div><p class="kicker">PRIORITY QUEUE</p><h3>首批 1299 · 优先锁位</h3></div>
+            <span class="lock-queue-slots">剩余名额 <b>{{ inventory.firstFullLimit - inventory.firstFullUsed }}</b> / {{ inventory.firstFullLimit }}</span>
+          </div>
+          <div v-if="lockQueue.length" class="lock-queue-chips">
+            <span v-for="q in lockQueue" :key="q.studentId" class="lock-chip" :class="q.state">
+              <b>#{{ q.rank }}</b> {{ q.studentId }} <small>{{ q.wechat }}</small>
+              <em>{{ q.state === 'locked' ? '优先锁位' : '候补' }}</em>
+            </span>
+          </div>
+          <p v-else class="lock-queue-empty">还没有组合包学生。买 159 / 188 组合包（或买书后补 60 升规划）会自动进入这个队列。</p>
+          <p class="lock-queue-note">组合包（含买书后补 60 升规划）自动获得优先锁位，按进入组合包的时间先后排队；前「剩余名额」位优先，其余候补。升级全程或退费后自动移出队列；出分后超过 24–48 小时未补尾款的，请尽快改单 / 退费，名额会顺延给候补。</p>
+        </div>
         <div class="card table-card">
           <div class="table-wrap">
             <table class="data-table planning-table" data-testid="planning-table">
-              <thead><tr><th>学生 / 方向</th><th>来源套餐</th><th>锁位截止日</th><th>跟进人</th><th>自行外包 / 说明</th><th>已发下一步清单</th><th>周结状态</th></tr></thead>
+              <thead><tr><th>学生 / 方向</th><th>来源套餐</th><th>跟进人</th><th>自行外包 / 说明</th><th>已发下一步清单</th><th>周结状态</th></tr></thead>
               <tbody>
-                <tr v-for="p in visiblePlannings" :key="p.id" :class="{ 'row-quiet': p.voided, 'row-alert': p.lockExpired }">
+                <tr v-for="p in visiblePlannings" :key="p.id" :class="{ 'row-quiet': p.voided }">
                   <td>
                     <div class="student-line"><strong>{{ p.studentId }}</strong><span>{{ p.wechat }}</span></div>
                     <div class="tag-line"><span class="tag">{{ p.trackTag }}</span><span v-if="p.isRefunded" class="tag tag-red">已退费</span></div>
                   </td>
                   <td>{{ p.source }}</td>
-                  <td class="lock-cell">
-                    <template v-if="p.lockInStatus === 'converted'"><span class="tag tag-green">已转全程</span></template>
-                    <template v-else>
-                      <input type="date" class="inline-input date-input" :value="p.lockInExpireAt" :disabled="auditLocked || p.isRefunded" @change="setLockExpire(p.studentId, $event.target.value)">
-                      <span v-if="p.lockExpired" class="tag tag-red">已过期</span>
-                      <span v-else-if="p.lockInStatus === 'locked'" class="tag tag-brass">优先锁位</span>
-                    </template>
-                  </td>
                   <td>
                     <select class="inline-select" :value="p.assignee" :disabled="auditLocked || p.voided || !!p.paidWeek" @change="setPlanAssignee(p, $event.target.value)" :data-test="'plan-assignee-' + p.id">
                       <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
@@ -1076,7 +1164,7 @@ a { color: var(--brass); }
                   <td><label class="check-line"><input type="checkbox" :checked="p.proofDone" :disabled="auditLocked || p.voided || !!p.paidWeek" @change="togglePlanProof(p, $event)" :data-test="'plan-proof-' + p.id"> {{ p.proofDone ? '已留痕' : '未留痕' }}</label></td>
                   <td><span class="status-pill" :class="planStatus(p).cls">{{ planStatus(p).label }}</span></td>
                 </tr>
-                <tr v-if="!visiblePlannings.length"><td colspan="7"><div class="empty-mini">还没有 30 分钟规划记录。</div></td></tr>
+                <tr v-if="!visiblePlannings.length"><td colspan="6"><div class="empty-mini">还没有 30 分钟规划记录。</div></td></tr>
               </tbody>
             </table>
           </div>
@@ -1110,7 +1198,7 @@ a { color: var(--brass); }
                   <td class="outsource-cell">
                     <label class="check-line"><input type="checkbox" :checked="m.isOutsourced" :disabled="auditLocked || m.voided" @change="toggleMentorOutsource(m, $event)"> 自行外包</label>
                     <input v-if="m.isOutsourced" class="inline-input note-input" :value="m.outsourceNote" placeholder="外包说明（给谁、怎么结）" :disabled="auditLocked || m.voided" @change="setMentorOutsourceNote(m, $event.target.value)">
-                    <div v-if="m.isOutsourced" class="mini-warn">主带费全额给跟进人；外包自行结算；D 档退费 clawback 100% 由跟进人承担。</div>
+            <div v-if="m.isOutsourced" class="mini-warn">主带费全额给跟进人；外包自行结算；D 档退费要扣回的钱，100% 由跟进人承担。</div>
                   </td>
                   <td class="sop-cell">
                     <div class="sop-line">
@@ -1151,7 +1239,7 @@ a { color: var(--brass); }
               </tbody>
             </table>
           </div>
-          <p class="table-note">全程主带费：直报 1299 → 750；由组合包/规划升 1299 → 690；直报 1599 → 950；升 1599 → 890。节点 1 过线且过 7 天退费期后手动解锁 50%，节点 2 复试结束后解锁剩余 50%。</p>
+          <p class="table-note">全程个人劳务：1299 档 800（占实收 61.6%，主带 600 + 模拟 200）；1599 档 1000（占 62.5%，主带 800 + 模拟 200）。走组合包 / 规划升级的，已记的规划 60 不重复记，主带为 540 / 740；节点 1 过线且过 7 天退费期后手动解锁 50%，节点 2 复试结束后解锁剩余 50%。</p>
         </div>
       </section>
 
@@ -1205,12 +1293,12 @@ a { color: var(--brass); }
         </div>
       </section>
 
-      <!-- ============================== 06 周结与对外费用 ============================== -->
+      <!-- ============================== 06 周结与团队支出 ============================== -->
       <section v-if="view === 'settle'" data-testid="panel-settle">
         <div class="settle-grid">
           <div class="card settle-card">
             <div class="card-head">
-              <div><p class="kicker">WEEKLY SETTLEMENT · {{ settleView.week }}</p><h2>本周打款结算单</h2></div>
+              <div><p class="kicker">WEEKLY SETTLEMENT · {{ settleView.week }}</p><h2>本周要发的钱</h2></div>
               <div class="head-actions">
                 <span v-if="activeAudit" class="status-pill" :class="auditStatusClass(activeAudit)">{{ auditStatusLabel(activeAudit) }}</span>
                 <span v-else class="status-pill st-wait">待提交</span>
@@ -1219,43 +1307,43 @@ a { color: var(--brass); }
             </div>
 
             <div class="settle-stats">
-              <div><small>本周实转合计</small><strong data-testid="settle-total">{{ money(settleView.totalPaidOut) }}</strong></div>
-              <div><small>劳务实发</small><b>{{ money(settleView.totalLaborPaid) }}</b></div>
-              <div><small>垫付报销</small><b>{{ money(settleView.totalReimbursePaid) }}</b></div>
+              <div><small>这周总共要发</small><strong data-testid="settle-total">{{ money(settleView.totalPaidOut) }}</strong></div>
+              <div><small>劳务</small><b>{{ money(settleView.totalLaborPaid) }}</b></div>
+              <div><small>还垫款</small><b>{{ money(settleView.totalReimbursePaid) }}</b></div>
             </div>
 
             <div v-if="activeAudit" class="audit-flow">
               <div class="flow-steps">
-                <div class="flow-step done"><span class="flow-num">1</span><div><strong>锁定并提交</strong><small>{{ memberLabel(activeAudit.submittedBy) }} · {{ activeAudit.submittedAt }}</small></div></div>
+                <div class="flow-step done"><span class="flow-num">1</span><div><strong>提交本周账单</strong><small>{{ memberLabel(activeAudit.submittedBy) }} · {{ activeAudit.submittedAt }}</small></div></div>
                 <div class="flow-step" :class="{ done: activeAudit.status === 'reviewed' }"><span class="flow-num">2</span><div><strong>复核</strong><small>{{ activeAudit.auditedBy ? memberLabel(activeAudit.auditedBy) : '等待另一名成员' }}</small></div></div>
-                <div class="flow-step"><span class="flow-num">3</span><div><strong>确认打款</strong><small>打款后回写结算标记</small></div></div>
+                <div class="flow-step"><span class="flow-num">3</span><div><strong>确认转账</strong><small>转完账后自动记到每个人名下</small></div></div>
               </div>
               <div v-if="activeAudit.status === 'submitted'" class="flow-actions">
                 <button class="btn btn-primary" type="button" @click="reviewAudit" :disabled="saving || activeAudit.submittedBy === currentOperatorId" data-testid="review-audit"><span class="ico" v-html="icon('BadgeCheck')"></span>复核通过</button>
                 <button class="btn btn-outline" type="button" @click="withdrawAudit" :disabled="saving || activeAudit.submittedBy !== currentOperatorId">撤回提交</button>
                 <span v-if="activeAudit.submittedBy === currentOperatorId" class="flow-hint warn">当前操作人与提交人相同。请点右上角操作人 → 切换到另一名成员再复核。</span>
-                <span v-else class="flow-hint">复核人须 ≠ 提交人。复核通过后解锁「确认已打款」。</span>
+                <span v-else class="flow-hint">核对的人不能是提交人本人。核对通过后，才会出现「确认已转账」。</span>
               </div>
               <div v-else-if="activeAudit.status === 'reviewed'" class="flow-actions">
-                <button class="btn btn-primary" type="button" @click="confirmPaidAudit" :disabled="saving" data-testid="confirm-paid"><span class="ico" v-html="icon('Wallet')"></span>确认已打款</button>
+                <button class="btn btn-primary" type="button" @click="confirmPaidAudit" :disabled="saving" data-testid="confirm-paid"><span class="ico" v-html="icon('Wallet')"></span>确认已转账</button>
                 <button class="btn btn-outline" type="button" @click="copyWeeklyReport"><span class="ico" v-html="icon('Copy')"></span>复制微信周报</button>
-                <span class="flow-hint">已复核通过（{{ memberLabel(activeAudit.auditedBy) }}）。点「确认已打款」后批量回写 paidWeek / reimbursedWeek；若操作有误，可先在下方查明细。</span>
+                <span class="flow-hint">已由 {{ memberLabel(activeAudit.auditedBy) }} 核对通过。点「确认已转账」，这周的劳务和垫款就会自动记为已结；点错了可以看下方明细。</span>
               </div>
             </div>
             <div v-else class="audit-flow draft-flow">
               <div class="flow-hint">
-                <template v-if="paidThisWeekAudit">本周已有一张已打款单（{{ paidThisWeekAudit.week }} · {{ paidThisWeekAudit.id || '—' }}）。下面只列「尚未结算」的项目，如有新增可再提交补单。</template>
-                <template v-else>财务核对本周应发款项，确认无误后点「锁定本周账单并提交复核」。提交后业务数据自动锁定，复核通过后才能确认打款。</template>
+                <template v-if="paidThisWeekAudit">本周已经发过一次钱（{{ paidThisWeekAudit.week }} · {{ paidThisWeekAudit.id || '—' }}）。下面只列还没结的项目，有新增可以再补一次。</template>
+                <template v-else>核对一下这周要发给每个人的钱，没问题就点「提交本周账单，让队友核对」。提交后到确认转账前，业务数据先不能再改。</template>
               </div>
               <div class="flow-actions">
-                <button class="btn btn-primary" type="button" @click="submitAudit" :disabled="saving || !settleView.rows.length" data-testid="submit-audit"><span class="ico" v-html="icon('LockKeyhole')"></span>锁定本周账单并提交复核</button>
-                <span class="flow-hint" v-if="!settleView.rows.length">暂无可以结算的项目：规划要留痕、模拟要交 4 栏反馈单、全程要解锁节点、垫付先记对外费用。</span>
+                <button class="btn btn-primary" type="button" @click="submitAudit" :disabled="saving || !settleView.rows.length" data-testid="submit-audit"><span class="ico" v-html="icon('LockKeyhole')"></span>提交本周账单，让队友核对</button>
+                <span class="flow-hint" v-if="!settleView.rows.length">暂无可以结算的项目：规划要留痕、模拟要交 4 栏反馈单、全程要解锁节点、垫款先记团队支出。</span>
               </div>
             </div>
 
             <div class="table-wrap">
               <table class="data-table compact settle-table" data-testid="settle-breakdown">
-                <thead><tr><th>成员</th><th class="num">劳务应发</th><th class="num">扣回抵扣</th><th class="num">劳务实发</th><th class="num">垫付报销</th><th class="num">本周实转</th></tr></thead>
+                  <thead><tr><th>成员</th><th class="num">该发劳务</th><th class="num">先扣过失款</th><th class="num">实发劳务</th><th class="num">还垫款</th><th class="num">本周转给 TA</th></tr></thead>
                 <tbody>
                   <tr v-for="m in members" :key="m.id">
                     <td><span class="member-inline"><strong>{{ m.name }}</strong><em class="role-badge" :class="'role-' + m.role">{{ roleLabel(m.role) }}</em></span></td>
@@ -1284,41 +1372,41 @@ a { color: var(--brass); }
               </div>
             </details>
             <div v-if="settleView.clawbackApplications && settleView.clawbackApplications.length" class="clawback-line">
-              <span class="ico" v-html="icon('Undo2')"></span>本次已冲抵过失扣回：<span v-for="(c, i) in settleView.clawbackApplications" :key="i">{{ i ? '、' : '' }}{{ memberLabel(c.memberId) }} {{ money(c.amount) }}</span>
+              <span class="ico" v-html="icon('Undo2')"></span>这次先扣掉的过失款：<span v-for="(c, i) in settleView.clawbackApplications" :key="i">{{ i ? '、' : '' }}{{ memberLabel(c.memberId) }} {{ money(c.amount) }}</span>
             </div>
           </div>
 
           <div class="settle-side">
             <div class="card">
               <div class="card-head">
-                <div><p class="kicker">OUTSIDE COSTS</p><h2>对外费用流水</h2></div>
-                <button class="btn btn-outline btn-sm" type="button" @click="openExpense" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>记对外费用</button>
+                <div><p class="kicker">OUTSIDE COSTS</p><h2>团队支出记录</h2></div>
+                <button class="btn btn-outline btn-sm" type="button" @click="openExpense" :disabled="auditLocked"><span class="ico" v-html="icon('Plus')"></span>记团队支出</button>
               </div>
               <div class="table-wrap expense-table-wrap">
                 <table class="data-table compact expense-table" data-testid="expense-table">
-                  <thead><tr><th>日期</th><th>分类</th><th class="num">金额</th><th>付款</th><th>报销</th><th>备注</th><th></th></tr></thead>
+                  <thead><tr><th>日期</th><th>分类</th><th class="num">金额</th><th>谁付的钱</th><th>垫款还了没</th><th>备注</th><th></th></tr></thead>
                   <tbody>
                     <tr v-for="e in data.externalExpenses" :key="e.id">
                       <td class="nowrap">{{ e.date }}</td>
                       <td>{{ e.category }}</td>
                       <td class="num"><strong>{{ money(e.amount) }}</strong></td>
                       <td>
-                        <span v-if="e.paySource === 'public_wallet'" class="tag tag-quiet">专户直付</span>
-                        <span v-else class="tag tag-amber">垫付 · {{ memberLabel(e.payerMemberId) }}</span>
+                        <span v-if="e.paySource === 'public_wallet'" class="tag tag-quiet">公款直付</span>
+                        <span v-else class="tag tag-amber">垫款 · {{ memberLabel(e.payerMemberId) }}</span>
                       </td>
                       <td>
                         <span v-if="e.paySource === 'public_wallet'" class="tag tag-quiet">—</span>
-                        <span v-else-if="e.reimbursedWeek" class="tag tag-green">已报销 {{ e.reimbursedWeek }}</span>
-                        <span v-else class="tag tag-red">待报销</span>
+                        <span v-else-if="e.reimbursedWeek" class="tag tag-green">已还 {{ e.reimbursedWeek }}</span>
+                        <span v-else class="tag tag-red">待还</span>
                       </td>
                       <td class="note-cell" :title="e.note">{{ e.note || '—' }}<small v-if="e.createdBy"> · {{ memberLabel(e.createdBy) }}</small></td>
-                      <td><button class="icon-btn danger" type="button" @click="deleteExpense(e)" :disabled="auditLocked || !!e.reimbursedWeek" aria-label="删除费用" title="删除误录的未报销费用"><span v-html="icon('Trash2')"></span></button></td>
+                      <td><button class="icon-btn danger" type="button" @click="deleteExpense(e)" :disabled="auditLocked || !!e.reimbursedWeek" aria-label="删除费用" title="删除误录的支出（已还的不能删）"><span v-html="icon('Trash2')"></span></button></td>
                     </tr>
-                    <tr v-if="!data.externalExpenses.length"><td colspan="7"><div class="empty-mini">还没有对外费用。书籍打印费、快递费、推广费都在这里记。</div></td></tr>
+                    <tr v-if="!data.externalExpenses.length"><td colspan="7"><div class="empty-mini">还没有团队支出。书籍打印费、快递费、推广费都在这里记。</div></td></tr>
                   </tbody>
                 </table>
               </div>
-              <p class="table-note">专户直付立刻扣减公账净池与专户余额；成员垫付先扣公账净池并记待报销，周结打款时随工资一起报销，报销后才扣专户余额。</p>
+              <p class="table-note">公款直接付：马上减公账结余，也减微信公款余额。成员先垫：先减公账结余，并记一笔「待还」；周结转账时随劳务一起还，还了之后才减微信公款余额。</p>
             </div>
 
             <div class="card">
@@ -1327,15 +1415,54 @@ a { color: var(--brass); }
                 <span class="mini-note">改完立即生效</span>
               </div>
               <div class="config-block">
-                <h4>终局补贴比例 <small>仅公账净池 &gt; 0 时提取</small></h4>
-                <div class="rate-row">
-                  <label>财务 <span class="rate-input"><input type="number" min="0" max="100" step="0.1" :value="ratePct(data.meta.subsidyConfig.financeRate)" @change="saveSubsidy('financeRate', $event)" :disabled="saving"> %</span></label>
-                  <label>派单 <span class="rate-input"><input type="number" min="0" max="100" step="0.1" :value="ratePct(data.meta.subsidyConfig.dispatcherRate)" @change="saveSubsidy('dispatcherRate', $event)" :disabled="saving"> %</span></label>
-                </div>
-                <p class="mini-note">默认 0%。补贴从公账净池里先扣，剩余 4 人平分；合计不能超过 100%。</p>
+                <details class="config-details">
+                  <summary>高级：最后分账时给财务 / 派单的辛苦费 <small>可选 · 默认 0</small></summary>
+                  <p class="mini-note">只有整个项目结束、退完费、最后分公账时才用到。默认 0 = 公账结余 4 人平分；想给财务 / 派单一点辛苦费，就填一个百分比。只有公账结余 &gt; 0 才提：比如结余 1000 元，财务 2%、派单 1% → 财务 20 元、派单 10 元，剩下 970 元四人平分。</p>
+                  <div class="rate-row">
+                    <label>财务 <span class="rate-input"><input type="number" min="0" max="100" step="0.1" :value="ratePct(data.meta.subsidyConfig.financeRate)" @change="saveSubsidy('financeRate', $event)" :disabled="saving"> %</span></label>
+                    <label>派单 <span class="rate-input"><input type="number" min="0" max="100" step="0.1" :value="ratePct(data.meta.subsidyConfig.dispatcherRate)" @change="saveSubsidy('dispatcherRate', $event)" :disabled="saving"> %</span></label>
+                  </div>
+                  <p class="mini-note">只在对应角色当前有人时才算；两项加起来不能超过 100%。</p>
+                </details>
               </div>
               <div class="config-block">
-                <h4>成员角色与方向标签</h4>
+                <details class="config-details">
+                  <summary>学生标签选项 <small>可自定义 · 录新单的标签下拉项</small></summary>
+                  <div class="tag-manage-group">
+                    <div class="tag-manage-title">报考方向 <small>与成员「可带方向」一一对应</small></div>
+                    <div class="tag-manage-chips">
+                      <span class="tag-edit" v-for="t in trackOptions" :key="t.name">
+                        {{ t.name }} <small>{{ t.prefix }}</small>
+                        <span v-if="trackTagUsedCount(t.name)" class="tag-used">在用 {{ trackTagUsedCount(t.name) }}</span>
+                        <button type="button" class="tag-x" @click="removeTrackTag(t.name)" :disabled="saving" :title="trackTagUsedCount(t.name) ? '还有学生在用，不能删除' : '删除该方向'" :aria-label="'删除方向 ' + t.name" :data-test="'remove-track-' + t.name">×</button>
+                      </span>
+                    </div>
+                    <div class="tag-add-row">
+                      <input class="inline-input tag-add-input" v-model.trim="tagDrafts.trackName" placeholder="新增方向名，如 软工" maxlength="12" data-testid="new-track-name">
+                      <input class="inline-input tag-add-prefix" v-model.trim="tagDrafts.trackPrefix" placeholder="编号前缀，如 SE" maxlength="4" data-testid="new-track-prefix">
+                      <button class="btn btn-outline btn-sm" type="button" @click="addTrackTag" :disabled="saving" data-testid="add-track">+ 添加方向</button>
+                    </div>
+                    <p class="field-hint">新增方向会自动给 4 位成员勾上「可带方向」，可按需取消。编号前缀用于学生编号，如 27-SE-20261224-173045。</p>
+                  </div>
+                  <div class="tag-manage-group">
+                    <div class="tag-manage-title">难度 / 风险 <small>名称含「零项目」「跨考」等的标签参与零项目专项均衡</small></div>
+                    <div class="tag-manage-chips">
+                      <span class="tag-edit" v-for="t in levelOptions" :key="t">
+                        {{ t }}
+                        <span v-if="levelTagUsedCount(t)" class="tag-used">在用 {{ levelTagUsedCount(t) }}</span>
+                        <button type="button" class="tag-x" @click="removeLevelTag(t)" :disabled="saving" :title="levelTagUsedCount(t) ? '还有学生在用，不能删除' : '删除该标签'" :aria-label="'删除标签 ' + t" :data-test="'remove-level-' + t">×</button>
+                      </span>
+                    </div>
+                    <div class="tag-add-row">
+                      <input class="inline-input tag-add-input" v-model.trim="tagDrafts.levelName" placeholder="新增学生标签，如 二战 / 三无" maxlength="16" data-testid="new-level-name">
+                      <button class="btn btn-outline btn-sm" type="button" @click="addLevelTag" :disabled="saving" data-testid="add-level">+ 添加标签</button>
+                    </div>
+                  </div>
+                  <p class="mini-note">这里改的是「学生标签」下拉项。已有学生在用的方向 / 标签不可删除，至少保留一个。</p>
+                </details>
+              </div>
+              <div class="config-block">
+                <h4>成员角色与可带方向 <small>这是成员能力，不是学生标签</small></h4>
                 <div class="member-config" v-for="m in members" :key="m.id">
                   <div class="member-config-name"><span class="avatar tiny">{{ m.name.slice(0, 1) }}</span><strong>{{ m.name }}</strong></div>
                   <select class="inline-select" :value="m.role" :disabled="saving" @change="saveMemberRole(m, $event.target.value)">
@@ -1345,7 +1472,7 @@ a { color: var(--brass); }
                     <label v-for="tag in trackTags" :key="tag"><input type="checkbox" :checked="m.tags.includes(tag)" :disabled="saving" @change="toggleMemberTag(m, tag, $event)"> {{ tag }}</label>
                   </div>
                 </div>
-                <p class="mini-note">方向标签决定「谁能带」；接单开关在每位成员右上角。角色改变后，财务/派单补贴会跟着角色走。</p>
+                <p class="mini-note">「可带方向」是成员能力：勾了该方向才会优先被推荐（没人匹配时自动降级到所有接单成员）。接单开关在每位成员右上角；角色改变后，财务 / 派单的辛苦费会跟着角色走。</p>
               </div>
             </div>
           </div>
@@ -1370,23 +1497,54 @@ a { color: var(--brass); }
             <button v-for="t in tierList" :key="t.code" type="button" class="tier-choice" :class="{ active: newOrder.tier === t.code, blocked: !!newOrderTierBlocked(t.code) }" :disabled="!!newOrderTierBlocked(t.code)" @click="chooseNewTier(t.code)" :data-test="'tier-choice-' + t.code">
               <strong>{{ t.name }}</strong>
               <small v-if="newOrderTierBlocked(t.code)">{{ newOrderTierBlocked(t.code) }}</small>
-              <small v-else>{{ t.kind === 'full' ? ('总劳务 ' + fullLaborTotals[t.price] + '，含 mock 200') : (t.kind === 'book' ? '仅卖书发货' : (t.kind === 'plan' ? '仅 30 分钟规划' : (t.kind === 'bundle' ? '卖书 + 规划' : '仅模拟面试 2 席'))) }}</small>
+              <small v-else>{{ t.kind === 'full' ? ('个人劳务 ' + fullLaborTotals[t.price] + '（' + tierLaborPercents[t.code] + '%）· 公账 ' + (t.price - fullLaborTotals[t.price])) : (t.kind === 'book' ? '仅卖书发货' : (t.kind === 'plan' ? '仅 30 分钟规划' : (t.kind === 'bundle' ? '卖书 + 规划' : '仅模拟面试 2 席'))) }}</small>
             </button>
+          </div>
+
+          <div class="tier-detail" v-if="newOrderTier" data-testid="tier-detail">
+            <div class="tier-detail-head">
+              <div><span class="kicker">PACKAGE DETAILS</span><h4>套餐详情 · {{ newOrderTier.name }}</h4></div>
+              <span class="tier-detail-price">{{ money(newOrderTier.price) }}</span>
+            </div>
+            <ul class="tier-detail-list"><li v-for="line in tierDetails" :key="line">{{ line }}</li></ul>
+            <div class="tier-split" data-testid="tier-split">
+              <div class="tier-split-cell">
+                <small>个人劳务 · 占实收 {{ newOrderSplit.laborPct }}%</small>
+                <strong>{{ money(newOrderSplit.labor) }}</strong>
+                <span v-if="newOrderSplit.partsText">劳务明细：{{ newOrderSplit.partsText }}</span>
+                <span v-else>纯书，没有个人劳务</span>
+              </div>
+              <div class="tier-split-cell">
+                <small>留在公账 · 占实收 {{ newOrderSplit.pubPct }}%</small>
+                <strong>{{ money(newOrderSplit.pub) }}</strong>
+                <span>实收 {{ money(newOrderTier.price) }} − 个人劳务 {{ money(newOrderSplit.labor) }}</span>
+              </div>
+              <p class="tier-split-note" v-if="newOrderKind === 'full'">首批 1299 档：总劳务 800（61.6%）= 全程主带 600 + 模拟 200；后续 1599 档：总劳务 1000（62.5%）= 全程主带 800 + 模拟 200。升级按目标档总劳务补差，已记的规划 60 / 模拟 200 不重复记。</p>
+            </div>
           </div>
 
           <div class="form-grid">
             <label class="field"><span>学生编号 <small>时间戳自动生成 · 可手改</small></span><input :value="newOrder.studentId" @input="onNewOrderIdInput" placeholder="27-CS-20261224-173045" autocomplete="off" data-testid="new-order-id"></label>
             <label class="field"><span>微信简写备注</span><input v-model="newOrder.wechat" placeholder="张三_网安" autocomplete="off" data-testid="new-order-wechat"></label>
-            <label class="field"><span>方向标签（决定谁能带）</span>
-              <select :value="newOrder.trackTag" @change="onNewOrderTrackChange($event.target.value)" data-testid="new-order-track">
-                <option v-for="tag in trackTags" :key="tag" :value="tag">{{ tag }}</option>
-              </select>
-            </label>
-            <label class="field"><span>难度 / 风险标签</span>
-              <select v-model="newOrder.levelTag" data-testid="new-order-level">
-                <option v-for="tag in levelTags" :key="tag" :value="tag">{{ tag }}</option>
-              </select>
-            </label>
+          </div>
+
+          <div class="student-tags-box">
+            <div class="student-tags-head"><strong>学生标签</strong><span>套餐标签按所选套餐自动记录 · 后两项可在「团队配置 → 学生标签选项」自定义</span></div>
+            <div class="form-grid two">
+              <label class="field"><span>报考方向 <small>学生标签 · 用于匹配「可带方向」</small></span>
+                <select :value="newOrder.trackTag" @change="onNewOrderTrackChange($event.target.value)" data-testid="new-order-track">
+                  <option v-for="tag in trackTags" :key="tag" :value="tag">{{ tag }}</option>
+                </select>
+              </label>
+              <label class="field"><span>难度 / 风险 <small>学生标签 · 用于均衡派单</small></span>
+                <select v-model="newOrder.levelTag" data-testid="new-order-level">
+                  <option v-for="tag in levelTags" :key="tag" :value="tag">{{ tag }}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-grid">
             <label class="field"><span>收款日期</span><input type="date" v-model="newOrder.paidDate"></label>
           </div>
 
@@ -1406,7 +1564,7 @@ a { color: var(--brass); }
               </select>
             </label>
             <p class="field-hint" v-if="newOrderRec">推荐：<strong>{{ newOrderRec.name }}</strong> · {{ recReason(newOrderRec) }}</p>
-            <p class="field-hint">全程陪跑自带书（不占零售早鸟池）+ 3 小时 1v1（含规划）+ 2 项目 + 简历不限次 + 1 次线下模拟。</p>
+            <p class="field-hint">全程陪跑自带书（不占零售早鸟池）+ 腾讯会议 1v1 累计 3 小时（含规划）+ 简历精修 3 轮 + 最多 2 个项目辅导 + 1 次多对一模拟。</p>
           </div>
 
           <div v-if="newOrderKind === 'mock' || newOrderKind === 'full'" class="assignment-box">
@@ -1431,17 +1589,11 @@ a { color: var(--brass); }
             </div>
           </div>
 
-          <div v-if="newOrderKind !== 'full'" class="lock-box">
-            <label class="check-line"><input type="checkbox" v-model="newOrder.lockFull"> 标记为「首批全程优先锁位」</label>
-            <label class="field" v-if="newOrder.lockFull"><span>锁位截止日（超期会在规划表标红）</span><input type="date" v-model="newOrder.lockInExpireAt"></label>
-            <p class="field-hint">可选。适用于出分前想先买书/组合包、之后升级首批全程的同学；转全程后自动改为「已转全程」。</p>
-          </div>
-
           <div class="split-preview">
-            <div><small>实收 / 应收</small><strong>{{ money(newOrderTier ? newOrderTier.price : 0) }}</strong></div>
-            <div><small>个人劳务</small><b>{{ money(newOrderSplit.labor) }}</b></div>
-            <div><small>公账</small><b>{{ money(newOrderSplit.pub) }}</b></div>
-            <div class="split-preview-note">按标准套餐自动拆账。建单后可在「老客升级」「登记退费」里继续处理。</div>
+            <div><small>这次收款</small><strong>{{ money(newOrderTier ? newOrderTier.price : 0) }}</strong></div>
+            <div><small>个人劳务 · {{ newOrderSplit.laborPct }}%</small><b>{{ money(newOrderSplit.labor) }}</b></div>
+            <div><small>留在公账 · {{ newOrderSplit.pubPct }}%</small><b>{{ money(newOrderSplit.pub) }}</b></div>
+            <div class="split-preview-note"><template v-if="newOrderSplit.partsText">劳务明细：{{ newOrderSplit.partsText }}。<template v-if="newOrderKind === 'full'">全程总劳务 1299 档 800 / 1599 档 1000，升级只补差、不重复记。</template></template>按标准套餐自动拆账，建单后可在「老客升级」「登记退费」里继续处理。</div>
           </div>
         </div>
         <div class="modal-foot">
@@ -1533,7 +1685,7 @@ a { color: var(--brass); }
                 <div><small>新增主带费</small><b>{{ money(upgradePreview.newLabor) }}</b></div>
                 <div><small>升档后总劳务</small><b>{{ money(upgradePreview.targetLabor) }}</b></div>
               </div>
-              <p class="field-hint">仅调整现有全程主带费并重算两个节点；不新建书 / 模拟 / 规划。已发生周结打款的全程不能自动升档。</p>
+              <p class="field-hint">仅调整现有全程主带费并重算两个节点；不新建书 / 模拟 / 规划。已发生周结转账的全程不能自动升档。</p>
             </template>
 
             <template v-if="upgradePreview && upgrade.option === 'add_book'">
@@ -1571,7 +1723,7 @@ a { color: var(--brass); }
             <div class="mini-summary">
               <span><small>已付</small><strong>{{ money(refundStudent.totalPaid) }}</strong></span>
               <span><small>书价</small><strong>{{ money(refundStudent.bookPrice) }}</strong></span>
-              <span><small>服务费基数</small><strong>{{ refundQuote ? money(refundQuote.serviceBase) : '—' }}</strong></span>
+              <span><small>服务费部分</small><strong>{{ refundQuote ? money(refundQuote.serviceBase) : '—' }}</strong></span>
               <span v-if="refundQuote && refundQuote.bookPending"><small>书未寄出 · 另退</small><strong>{{ money(refundQuote.bookRefund) }}</strong></span>
               <span v-else><small>书</small><strong>已寄出 / 无书</strong></span>
             </div>
@@ -1581,13 +1733,14 @@ a { color: var(--brass); }
                 <strong>{{ n.title }}</strong><small>{{ n.desc }}</small>
               </button>
             </div>
+            <p class="field-hint">按 2027 商业模式：未进复试退费须在目标学院复试名单公布后 7 日内提出（凭官方成绩 / 名单截图）。纯书、单买 30 分钟规划、单买模拟请选 S 单项退费；A/B/C/D 用于组合包 / 全程。</p>
 
             <div class="refund-options">
               <template v-if="refund.node === 'B'">
                 <label class="field"><span>全程主带费折算（默认 250，可调）</span>
                   <input type="number" min="0" step="10" v-model.number="refund.partialSettlement" data-testid="refund-partial">
                 </label>
-                <p class="field-hint" v-if="refundHasMentor">折算费会直接解锁，进入下一次周结；规划 60 保留；未做（未留痕）的模拟作废。若已有已打款全程劳务，请改用 D 档。</p>
+                <p class="field-hint" v-if="refundHasMentor">折算费会直接解锁，进入下一次周结；规划 60 保留；未做（未留痕）的模拟作废。若已有已转账全程劳务，请改用 D 档。</p>
                 <p class="field-hint" v-else>该生没有全程记录，本项不适用。</p>
               </template>
 
@@ -1605,7 +1758,7 @@ a { color: var(--brass); }
                 <label class="field"><span>自定义服务费退款金额（另加未寄出书价 {{ money(refundQuote ? refundQuote.bookRefund : 0) }}）</span>
                   <input type="number" min="0" step="1" v-model.number="refund.customAmount" placeholder="0" data-testid="refund-custom">
                 </label>
-                <div class="mini-warn">D 档会：把该生全部未发劳务归 0；已发劳务 {{ money(refundPaidLabor) }} 生成负向 clawback（挂到所选责任跟进人），在下次周结或终局分红中冲抵。未发 {{ money(refundUnpaidLabor) }} 归零。</div>
+                <div class="mini-warn">D 档会：把该生全部未发劳务归 0；已发劳务 {{ money(refundPaidLabor) }} 会变成一笔要扣回的钱（记在所选责任跟进人头上），在下次周结或最后分红时扣。未发 {{ money(refundUnpaidLabor) }} 归零。</div>
               </template>
 
               <label class="field"><span>退费说明（写入记录）</span>
@@ -1614,10 +1767,10 @@ a { color: var(--brass); }
             </div>
 
             <div class="split-preview refund-preview">
-              <div><small>实退学生金额</small><strong data-testid="refund-amount">{{ refundQuote ? money(refundQuote.amount) : '—' }}</strong></div>
+              <div><small>退给学生的钱</small><strong data-testid="refund-amount">{{ refundQuote ? money(refundQuote.amount) : '—' }}</strong></div>
               <div><small>退款档位</small><b>{{ refund.node }} 档</b></div>
-              <div><small>服务费基数</small><b>{{ refundQuote ? money(refundQuote.serviceBase) : '—' }}</b></div>
-              <div class="split-preview-note">登记后会按对应档位自动处理未发劳务 / 模拟 / 折算费 / clawback，所有金额按 Math.round() 四舍五入到整数元。</div>
+              <div><small>服务费部分</small><b>{{ refundQuote ? money(refundQuote.serviceBase) : '—' }}</b></div>
+              <div class="split-preview-note">登记后会按对应档位自动处理未发劳务 / 模拟 / 折算费 / 要扣回的钱，所有金额四舍五入到整数元。</div>
             </div>
           </template>
         </div>
@@ -1628,11 +1781,11 @@ a { color: var(--brass); }
       </div>
     </div>
 
-    <!-- ============================== 弹窗：记对外费用 ============================== -->
+    <!-- ============================== 弹窗：记团队支出 ============================== -->
     <div v-if="modal.expense" class="modal-overlay" @click.self="closeModal('expense')">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-label="记对外费用">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="记团队支出">
         <div class="modal-head">
-          <div><p class="kicker">EXTERNAL COST</p><h3>记一笔对外费用</h3></div>
+          <div><p class="kicker">EXTERNAL COST</p><h3>记一笔团队支出</h3></div>
           <button class="icon-btn" type="button" @click="closeModal('expense')" aria-label="关闭"><span v-html="icon('X')"></span></button>
         </div>
         <div class="modal-body">
@@ -1647,22 +1800,22 @@ a { color: var(--brass); }
           <div class="pay-source-grid">
             <label class="pay-source" :class="{ active: expense.paySource === 'public_wallet' }">
               <input type="radio" value="public_wallet" v-model="expense.paySource">
-              <span><strong>财务专户直付</strong><small>孔文辉从微信业务专户付款：立刻扣公账净池 + 扣专户余额</small></span>
+              <span><strong>微信公款直接付</strong><small>孔文辉用微信里的公款付：马上减公账结余，也减微信公款余额</small></span>
             </label>
             <label class="pay-source" :class="{ active: expense.paySource === 'member_advance' }">
               <input type="radio" value="member_advance" v-model="expense.paySource">
-              <span><strong>成员个人先垫付</strong><small>先记待报销；周日随工资一起退给垫付人</small></span>
+              <span><strong>成员先自己垫</strong><small>先记一笔「待还」；周结时和劳务一起还给垫钱的成员</small></span>
             </label>
           </div>
-          <label class="field" v-if="expense.paySource === 'member_advance'"><span>垫付人</span>
+          <label class="field" v-if="expense.paySource === 'member_advance'"><span>垫款人</span>
             <select v-model="expense.payerMemberId" data-testid="expense-payer"><option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option></select>
           </label>
-          <p class="field-hint" v-if="expense.paySource === 'public_wallet'">专户直付立即减少财务专户应有余额；不计入待报销。</p>
-          <p class="field-hint" v-else>垫付先扣公账净池、增加待报销；周结确认打款时 reimbursedWeek 回写，才会扣财务专户应有余额。</p>
+          <p class="field-hint" v-if="expense.paySource === 'public_wallet'">马上从微信公款里出，不再另外欠谁的钱。</p>
+          <p class="field-hint" v-else>先扣公账结余，记一笔「待还」；周结确认转账时，再一起还给垫钱的成员（那时才减微信公款余额）。</p>
         </div>
         <div class="modal-foot">
           <button class="btn btn-outline" type="button" @click="closeModal('expense')">取消</button>
-          <button class="btn btn-primary" type="button" @click="submitExpense" :disabled="saving" data-testid="expense-submit"><span class="ico" v-html="icon('Receipt')"></span>{{ saving ? '保存中…' : '记入对外费用' }}</button>
+          <button class="btn btn-primary" type="button" @click="submitExpense" :disabled="saving" data-testid="expense-submit"><span class="ico" v-html="icon('Receipt')"></span>{{ saving ? '保存中…' : '记入团队支出' }}</button>
         </div>
       </div>
     </div>
@@ -1740,13 +1893,19 @@ a { color: var(--brass); }
   const TRACK_TAGS = ['计院', '网安', 'AI'];
   const TRACK_PREFIX = { 计院: 'CS', 网安: 'WA', AI: 'AI' };
   const LEVEL_TAGS = ['常规有项目', '零项目/跨考', '边缘分'];
+  // 可自定义的学生标签选项（存于 data.meta.tagConfig）。默认值与 PRD 一致：
+  // tracks = 报考方向（同时用于匹配成员「可带方向」）；levels = 难度 / 风险。
+  const DEFAULT_TAG_CONFIG = {
+    tracks: TRACK_TAGS.map((name) => ({ name, prefix: TRACK_PREFIX[name] || 'XX' })),
+    levels: LEVEL_TAGS.slice()
+  };
   const EXPENSE_CATEGORIES = [
     '书籍打印费',
     '快递与包材费',
     '推广宣发费',
     '微信提现手续费',
     '直播或打包补贴',
-    '其他对外费用'
+    '其他团队支出'
   ];
 
   const DEFAULT_MEMBERS = [
@@ -1802,8 +1961,9 @@ a { color: var(--brass); }
   const TIER = Object.fromEntries(TIER_LIST.map((t) => [t.code, t]));
 
   // 三种标准全程：目标总劳务（含 mock 200）与全程主带费。
-  const FULL_LABOR_TOTAL = { 1299: 950, 1599: 1150 };
-  const FULL_MENTOR_FEE_DIRECT = { 1299: 750, 1599: 950 };
+  // 2026-12-24 调整：全程个人劳务统一为 800 / 1000（含模拟 200），主带费 600 / 800。
+  const FULL_LABOR_TOTAL = { 1299: 800, 1599: 1000 };
+  const FULL_MENTOR_FEE_DIRECT = { 1299: 600, 1599: 800 };
 
   // ---------------------------------------------------------------- 基础工具
   const n = (v) => (typeof v === 'number' ? (isFinite(v) ? v : 0) : (parseFloat(v) || 0));
@@ -1856,6 +2016,50 @@ a { color: var(--brass); }
     return `${prefix}-${String(max + 1).padStart(w, '0')}`;
   }
 
+  // ---------------------------------------------------------------- 学生标签配置
+  /** 规整 / 补全可自定义标签；旧数据没有 tagConfig 时回退默认值。 */
+  function normalizeTagConfig(raw) {
+    const def = clone(DEFAULT_TAG_CONFIG);
+    if (!raw || typeof raw !== 'object') return def;
+    const tracks = [];
+    const seenT = new Set();
+    (Array.isArray(raw.tracks) ? raw.tracks : []).forEach((t, i) => {
+      let name = '';
+      let prefix = '';
+      if (typeof t === 'string') {
+        name = t.trim();
+        prefix = TRACK_PREFIX[name] || '';
+      } else if (t && typeof t === 'object') {
+        name = String(t.name || '').trim();
+        prefix = String(t.prefix || TRACK_PREFIX[name] || '').trim();
+      }
+      if (!name || seenT.has(name)) return;
+      seenT.add(name);
+      const p = prefix.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || ('D' + (i + 1));
+      tracks.push({ name, prefix: p });
+    });
+    if (!tracks.length) def.tracks.forEach((t) => tracks.push(t));
+    const levels = [];
+    const seenL = new Set();
+    (Array.isArray(raw.levels) ? raw.levels : []).forEach((l) => {
+      const name = (typeof l === 'string' ? l : String((l && l.name) || '')).trim();
+      if (!name || seenL.has(name)) return;
+      seenL.add(name);
+      levels.push(name);
+    });
+    if (!levels.length) def.levels.forEach((l) => levels.push(l));
+    return { tracks, levels };
+  }
+
+  function getTagConfig(data) {
+    return normalizeTagConfig(data && data.meta ? data.meta.tagConfig : null);
+  }
+
+  /** 「零项目/跨考」类难度标签（名称里带这些字眼）参与零项目专项负载排序。 */
+  function isZeroProjectLevelTag(tag) {
+    return /零项目|跨考|零基础|无项目/.test(String(tag || ''));
+  }
+
   // ---------------------------------------------------------------- 默认/规整数据
   function defaultData() {
     return {
@@ -1863,7 +2067,8 @@ a { color: var(--brass); }
         earlyBookLimit: 50,
         earlyBundleLimit: 30,
         firstFullLimit: 6,
-        subsidyConfig: { financeRate: 0, dispatcherRate: 0 }
+        subsidyConfig: { financeRate: 0, dispatcherRate: 0 },
+        tagConfig: clone(DEFAULT_TAG_CONFIG)
       },
       members: clone(DEFAULT_MEMBERS),
       students: [],
@@ -1891,6 +2096,7 @@ a { color: var(--brass); }
     d.meta.firstFullLimit = n(d.meta.firstFullLimit) || 6;
     d.meta.subsidyConfig.financeRate = n(d.meta.subsidyConfig.financeRate);
     d.meta.subsidyConfig.dispatcherRate = n(d.meta.subsidyConfig.dispatcherRate);
+    d.meta.tagConfig = normalizeTagConfig(d.meta.tagConfig);
     if (!Array.isArray(d.members) || !d.members.length) d.members = def.members;
     d.members.forEach((m) => {
       if (!Array.isArray(m.tags)) m.tags = [];
@@ -1909,6 +2115,7 @@ a { color: var(--brass); }
       s.refund.refundAmount = n(s.refund.refundAmount);
       s.lockInStatus = s.lockInStatus || 'none';
       s.lockInExpireAt = s.lockInExpireAt || '';
+      s.lockRegisteredAt = s.lockRegisteredAt || '';
     });
 
     d.books.forEach((b) => {
@@ -2238,6 +2445,27 @@ a { color: var(--brass); }
     };
   }
 
+  /**
+   * 首批 1299 优先锁位队列（新商业模式：组合包自动获得，不需要手动标记）。
+   * 候选 = 未退费、当前仍是 01+02 组合包（含买书补 60 / 规划补书）的学生；
+   * 按「进入组合包的时间」先后排序，前「剩余首批名额」位为优先锁位，其余候补。
+   * 升为全程 / 退费后自动移出队列。
+   */
+  function firstFullLockQueue(data) {
+    const inv = inventory(data);
+    const slots = Math.max(0, inv.firstFullLimit - inv.firstFullUsed);
+    const rows = (data.students || []).map((s, idx) => ({ s, idx })).filter(({ s }) =>
+      !isRefunded(s) && (s.currentTier === 'bundle_early' || s.currentTier === 'bundle_reg')
+    );
+    const ts = (s) => s.lockRegisteredAt || (s.payments && s.payments[0] && s.payments[0].date) || '';
+    rows.sort((a, b) => String(ts(a.s)).localeCompare(String(ts(b.s))) || a.idx - b.idx);
+    return rows.map(({ s }, i) => ({
+      studentId: s.id, wechat: s.wechat, tier: s.currentTier,
+      rank: i + 1, lockRegisteredAt: s.lockRegisteredAt || '',
+      state: i < slots ? 'locked' : 'waitlist'
+    }));
+  }
+
   // ---------------------------------------------------------------- 推荐派单
   /** 当前负载：未结课全程 / 其中零项目跨考 / 未完成规划。 */
   function memberLoads(data) {
@@ -2252,7 +2480,7 @@ a { color: var(--brass); }
       if (loads[m.assignee]) {
         loads[m.assignee].activeMentor += 1;
         const s = studentById(data, m.studentId);
-        if (s && s.levelTag === '零项目/跨考') loads[m.assignee].zeroProjectMentor += 1;
+        if (s && isZeroProjectLevelTag(s.levelTag)) loads[m.assignee].zeroProjectMentor += 1;
       }
     });
     data.plannings.forEach((p) => {
@@ -2324,7 +2552,9 @@ a { color: var(--brass); }
    * 可传入 now（Date / 时间戳）方便测试与复现。
    */
   function suggestStudentId(data, trackTag, now) {
-    const prefix = '27-' + (TRACK_PREFIX[trackTag] || 'XX') + '-';
+    const cfg = getTagConfig(data);
+    const track = cfg.tracks.find((t) => t.name === trackTag);
+    const prefix = '27-' + (track ? track.prefix : 'XX') + '-';
     const t = now === undefined ? new Date() : (now instanceof Date ? now : new Date(now));
     const stamp = t.getFullYear() + pad2(t.getMonth() + 1) + pad2(t.getDate()) + '-' +
       pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds());
@@ -2559,6 +2789,22 @@ a { color: var(--brass); }
   }
 
   /** 退费估算（只算不写）。opts: partialSettlement, mockRefund150, customAmount */
+  function singleRefundAmount(data, s) {
+    if (s.currentTier === 'book_early' || s.currentTier === 'book_reg') {
+      const b = data.books.find((x) => x.studentId === s.id);
+      return b && !b.shipped ? n(s.bookPrice) : 0;
+    }
+    if (s.currentTier === 'plan_only') {
+      const p = data.plannings.find((x) => x.studentId === s.id && !x.voided);
+      return p && !p.proofDone && !p.paidWeek ? n(s.totalPaid) : 0;
+    }
+    if (s.currentTier === 'mock_only') {
+      const m = data.mocks.find((x) => x.studentId === s.id && !x.voided);
+      return m && !m.proofDone && !m.paidWeek ? n(s.totalPaid) : 0;
+    }
+    return 0;
+  }
+
   function quoteRefund(data, s, node, opts) {
     const o = opts || {};
     const paid = n(s.totalPaid);
@@ -2572,6 +2818,7 @@ a { color: var(--brass); }
     else if (node === 'B') amount = roundYuan(base * 0.4) + bookRefund;
     else if (node === 'C') amount = bookRefund + (o.mockRefund150 ? 150 : 0);
     else if (node === 'D') amount = roundYuan(o.customAmount || 0) + bookRefund;
+    else if (node === 'S') amount = singleRefundAmount(data, s);
     return { serviceBase: base, bookPending, bookRefund, amount: round2(amount) };
   }
 
@@ -2607,14 +2854,14 @@ a { color: var(--brass); }
         out.push({
           code: 'full_1299', label: '升级全程 · 首批 1299',
           delta: round2(1299 - n(s.totalPaid)), blocked,
-          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 950'
+          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 800（含模拟 200，已记规划不重复记）'
         });
       }
       if (s.totalPaid < 1599) {
         out.push({
           code: 'full_1599', label: '升级全程 · 后续 1599',
           delta: round2(1599 - n(s.totalPaid)),
-          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 1150'
+          sub: '补齐书 + 模拟 + 全程主带；最终总劳务 1000（含模拟 200，已记规划不重复记）'
         });
       }
     } else if (s.currentTier === 'full_1299') {
@@ -2646,8 +2893,9 @@ a { color: var(--brass); }
     assert(tier, '请选择标准套餐');
     assert(p.studentId && String(p.studentId).trim(), '请填写学生编号');
     assert(p.wechat && String(p.wechat).trim(), '请填写微信简写备注');
-    assert(TRACK_TAGS.includes(p.trackTag), '请选择方向标签');
-    assert(LEVEL_TAGS.includes(p.levelTag), '请选择难度标签');
+    const tagCfg = getTagConfig(draft);
+    assert(tagCfg.tracks.some((t) => t.name === p.trackTag), '请选择报考方向');
+    assert(tagCfg.levels.includes(p.levelTag), '请选择难度 / 风险标签');
     assert(!studentById(draft, p.studentId), '学生编号已存在；老客请用「老客升级」');
     const inv = inventory(draft);
     if (tier.earlyBook) assert(inv.earlyBookUsed < inv.earlyBookLimit, `早鸟书池已满（${inv.earlyBookUsed}/${inv.earlyBookLimit}），请改原价套餐`);
@@ -2656,8 +2904,6 @@ a { color: var(--brass); }
 
     const kind = tier.kind;
     const date = p.paidDate || todayStr();
-    const lockFull = !!p.lockFull && kind !== 'full';
-    if (lockFull) assert(p.lockInExpireAt, '请填写首批全程优先锁位的截止日');
     assert(kind !== 'full' || p.mentorAssignee, '请选择全程主带人');
     assert((kind !== 'plan' && kind !== 'bundle') || p.planAssignee, '请选择 30 分钟规划跟进人');
     if (kind === 'mock' || kind === 'full') validateMockSeats(p.leadMemberId, p.assistMemberId, !!p.assistOutsourced);
@@ -2668,8 +2914,9 @@ a { color: var(--brass); }
       trackTag: p.trackTag,
       levelTag: p.levelTag,
       currentTier: tier.code,
-      lockInStatus: lockFull ? 'locked' : 'none',
-      lockInExpireAt: lockFull ? p.lockInExpireAt : '',
+      lockRegisteredAt: kind === 'bundle' ? new Date().toISOString() : '',
+      lockInStatus: 'none',
+      lockInExpireAt: '',
       totalPaid: tier.price,
       bookPrice: tier.bookPrice || 0,
       payments: [{ date, action: '新购_' + tier.shortName, amount: tier.price }],
@@ -2745,6 +2992,7 @@ a { color: var(--brass); }
       s.totalPaid = round2(n(s.totalPaid) + 60);
       s.payments.push({ date, action: '升级_补30分钟规划', amount: 60 });
       s.currentTier = s.totalPaid === 159 ? 'bundle_early' : 'bundle_reg';
+      s.lockRegisteredAt = new Date().toISOString();
       return { delta: 60, targetTier: s.currentTier };
     }
 
@@ -2761,6 +3009,7 @@ a { color: var(--brass); }
       s.totalPaid = round2(n(s.totalPaid) + 59);
       s.payments.push({ date, action: '升级_补购实体书（对齐188原价组合包）', amount: 59 });
       s.currentTier = 'bundle_reg';
+      s.lockRegisteredAt = new Date().toISOString();
       return { delta: 59, targetTier: 'bundle_reg' };
     }
 
@@ -2852,18 +3101,22 @@ a { color: var(--brass); }
     return { delta, targetTier: p.option };
   }
 
-  /** 退费。node: A/B/C/D；opts: partialSettlement, mockRefund150, responsibleMemberId, customAmount, note */
+  /** 退费。node: A/B/C/D（全程三档 + 特殊 D）/ S（单项未开展退费）；opts: partialSettlement, mockRefund150, responsibleMemberId, customAmount, note */
   function applyRefund(draft, p) {
     const s = studentById(draft, p.studentId);
     assert(s, '找不到学生');
     assert(!isRefunded(s), '该生已退费，不能重复操作');
     const node = p.node;
-    assert(['A', 'B', 'C', 'D'].includes(node), '请选择退费档位');
+    assert(['A', 'B', 'C', 'D', 'S'].includes(node), '请选择退费档位');
     const date = p.date || todayStr();
     const quote = quoteRefund(draft, s, node, p);
     assert(quote.amount >= 0, '退款金额不能为负');
 
-    if (node === 'A') {
+    if (node === 'S') {
+      assert(['book_early', 'book_reg', 'plan_only', 'mock_only'].includes(s.currentTier), '单项退费仅适用于纯书 / 单买规划 / 单买模拟');
+      assert(quote.amount > 0, '按单项规则当前没有可退金额（已寄出 / 已开展 / 已排班）');
+      voidUnpaidLaborDraft(draft, s.id);
+    } else if (node === 'A') {
       voidUnpaidLaborDraft(draft, s.id);
     } else if (node === 'B') {
       // 规划 60 保留；全程填折算费并直接解锁；未做模拟 voided。
@@ -2914,17 +3167,18 @@ a { color: var(--brass); }
 
   // ---------------------------------------------------------------- 导出
   const API = {
-    ROLE_LABELS, TRACK_TAGS, TRACK_PREFIX, LEVEL_TAGS, EXPENSE_CATEGORIES,
+    ROLE_LABELS, TRACK_TAGS, TRACK_PREFIX, LEVEL_TAGS, DEFAULT_TAG_CONFIG, EXPENSE_CATEGORIES,
     DEFAULT_MEMBERS, TIER_LIST, TIER, FULL_LABOR_TOTAL, FULL_MENTOR_FEE_DIRECT,
     n, round2, roundYuan, clone, sum, fmtMaybe, dateStr, todayStr, datePlusDays,
-    isoWeekLabel, nextId, defaultData, normalizeData, isRefunded,
+    isoWeekLabel, nextId, normalizeTagConfig, getTagConfig, isZeroProjectLevelTag,
+    defaultData, normalizeData, isRefunded,
     memberById, studentById, memberName,
     planningValid, planningPaid, planningEligible,
     mentorValidFee, mentorPaidAmount, mentorEligibleAmount, mentorFrozenAmount,
     mockTotal, mockValid, mockPaid, mockEligible,
     clawbackSettledAmount, clawbackOutstanding,
     studentValidGross, studentValidLabor, memberAllocations,
-    calcDividends, computeFinancials, inventory, memberLoads, rankedCandidates,
+    calcDividends, computeFinancials, inventory, firstFullLockQueue, memberLoads, rankedCandidates,
     recommendAssignee, recommendationReason, upgradeDefaultMentor, suggestStudentId,
     buildSettlement, makeAudit, markAuditPaid, capMentorToPaid, voidUnpaidLaborDraft,
     studentPaidLabor, quoteRefund, activeOf, activePlanningsOf, activeMocksOf,
@@ -2954,6 +3208,55 @@ a { color: var(--brass); }
   const DEFAULT_REPO = 'gzhu-cs-fushi-ops-data';
   const DATA_FILE = 'data.json';
   const ICON_CACHE = {};
+
+  // 录新单时展示的「套餐详情」：只讲服务内容，不参与任何财务计算。
+  const TIER_DETAILS = {
+    book_early: [
+      '实体书 1 本（计院 / 网安 / AI 三院合订）',
+      'QQ 群答疑，服务到 2027 年复试结束',
+      '赠 1 场直播：去年笔试题目讲解（回忆版）',
+      '早鸟价，占 50 本早鸟书总池；不含 1v1 与模拟'
+    ],
+    book_reg: [
+      '实体书 1 本（计院 / 网安 / AI 三院合订）',
+      'QQ 群答疑，服务到 2027 年复试结束',
+      '赠 1 场直播：去年笔试题目讲解（回忆版）',
+      '原价，不占早鸟书池；不含 1v1 与模拟'
+    ],
+    plan_only: [
+      '会前问卷 + 30 分钟 1v1 视频规划 + 会后「下一步清单」',
+      '按学院、专业、估分讲复试重点与复习顺序',
+      '不含改简历、项目深讲和模拟面试'
+    ],
+    bundle_early: [
+      '实体书 1 本 + QQ 群答疑 + 去年笔试题目直播讲解',
+      '30 分钟 1v1 复试规划（会前问卷 + 视频 + 下一步清单）',
+      '早鸟价，占早鸟书池 + 30 份早鸟组合包；比单买省 69'
+    ],
+    bundle_reg: [
+      '实体书 1 本 + QQ 群答疑 + 去年笔试题目直播讲解',
+      '30 分钟 1v1 复试规划（会前问卷 + 视频 + 下一步清单）',
+      '原价组合；已购书同学补 60 元即可升级'
+    ],
+    mock_only: [
+      '到校 1 次，总时长约 1 小时（最多 1 小时）',
+      '至少 2 位学长，一般可模拟 2–3 次（面 → 点评 → 调整 → 再面）',
+      '按学院和专业提问：中英文自我介绍 / 英语 / 专业 / 综合',
+      '含口头复盘与书面反馈；全程学员已含 1 次'
+    ],
+    full_1299: [
+      '实体书 1 本 + 30 分钟 1v1 复试规划',
+      '腾讯会议 1v1 3 小时（含规划，5 次阶段辅导）',
+      '简历精修 3 轮 + 最多 2 个项目辅导 + 微信答疑督促',
+      '含 1 次校内线下模拟面试；首批 1299 限 6 个名额'
+    ],
+    full_1599: [
+      '实体书 1 本 + 30 分钟 1v1 复试规划',
+      '腾讯会议 1v1 3 小时（含规划，5 次阶段辅导）',
+      '简历精修 3 轮 + 最多 2 个项目辅导 + 微信答疑督促',
+      '含 1 次校内线下模拟面试；首批之后的常规价'
+    ]
+  };
 
   // Lucide UMD → 可放进 v-html 的小 SVG（兼容 Vue 频繁重渲染，不走 createIcons 替换节点）。
   function iconHtml(name, size) {
@@ -3101,6 +3404,7 @@ a { color: var(--brass); }
         view: 'overview',
         search: '',
         filters: { pendingShip: false, minePlan: false, mineMentor: false, mineMock: false },
+        tagDrafts: { trackName: '', trackPrefix: '', levelName: '' },
         saving: false,
         toast: { show: false, msg: '', type: 'ok' },
         _toastTimer: null,
@@ -3127,25 +3431,42 @@ a { color: var(--brass); }
       searchLower() { return String(this.search || '').trim().toLowerCase(); },
       tierList() { return F.TIER_LIST; },
       fullLaborTotals() { return F.FULL_LABOR_TOTAL; },
-      trackTags() { return F.TRACK_TAGS; },
-      levelTags() { return F.LEVEL_TAGS; },
+      tierLaborPercents() {
+        const out = {};
+        F.TIER_LIST.forEach((t) => {
+          if (t.kind === 'full') out[t.code] = Math.round((F.FULL_LABOR_TOTAL[t.price] / t.price) * 1000) / 10;
+        });
+        return out;
+      },
+      trackOptions() { return this.data ? F.getTagConfig(this.data).tracks : []; },
+      levelOptions() { return this.data ? F.getTagConfig(this.data).levels : []; },
+      trackTags() { return this.trackOptions.map((t) => t.name); },
+      levelTags() { return this.levelOptions; },
       expenseCategories() { return F.EXPENSE_CATEGORIES; },
       refundNodes() {
+        const s = this.refundStudent;
+        if (s && ['book_early', 'book_reg', 'plan_only', 'mock_only'].includes(s.currentTier)) {
+          let desc = '';
+          if (s.currentTier === 'book_early' || s.currentTier === 'book_reg') desc = '实体书：未寄出可退书价；已寄出不退。';
+          else if (s.currentTier === 'plan_only') desc = '30 分钟规划：未开展且提前 24 小时取消可退；已开展不退。';
+          else desc = '单独模拟面试：未进复试且尚未排班启动可退；已进入开场前 24 小时锁定期不退。';
+          return [{ code: 'S', title: 'S · 单项未开展退费', desc: desc + ' 系统按是否留痕 / 已结算自动判断可退金额，24h 锁定期请人工核对。' }];
+        }
         return [
-          { code: 'A', title: 'A · 未启动实质服务（仅寄书）', desc: '退服务费基数 × 80%；该生所有未发劳务作废；书未寄出另退书价。' },
-          { code: 'B', title: 'B · 轻中度启动（已规划 / 第 1 轮简历）', desc: '退服务费基数 × 40%；规划 60 保留；全程可填折算费并解锁进下周周结；未做模拟作废。' },
-          { code: 'C', title: 'C · 深度服务不退费', desc: '主带劳务保留；可勾选未排班模拟酌情退 150（对应模拟作废）；书未寄出另退书价。' },
-          { code: 'D', title: 'D · 跟进人过失 / 外包翻车致退费', desc: '自定义实退；该生所有未发劳务归 0；已发劳务生成负向 clawback，由责任跟进人承担。' }
+          { code: 'A', title: 'A · 未启动实质服务（仅寄书）', desc: '退服务费基数 × 80% + 未寄书价；该生所有未发劳务作废。' },
+          { code: 'B', title: 'B · 轻中度启动（已规划 / 第 1 轮简历批注）', desc: '退服务费基数 × 40% + 未寄书价；规划 60 保留；全程可填折算费并解锁进下周周结；未做模拟作废。' },
+          { code: 'C', title: 'C · 深度服务 / 已排班模拟（不退费）', desc: '退 0%；主带劳务保留；未排班模拟可酌情退 150（对应模拟作废）；书未寄出另退书价。' },
+          { code: 'D', title: 'D · 特殊协商：跟进人过失 / 外包翻车', desc: '自定义实退 + 未寄书价；该生所有未发劳务归 0；已发劳务变成一笔要扣回的钱，由责任跟进人承担。' }
         ];
       },
       viewMeta() {
         const m = {
-          overview: { no: '01', title: '财务总览', description: '四本账一眼看清：钱在谁手里、谁该拿多少、公账还剩多少。' },
-          books: { no: '02', title: '卖书发货', description: '书账金额、早鸟池占用、发货与进群留痕都在这一张表。' },
-          plannings: { no: '03', title: '30 分钟规划', description: '周结 60 元；勾上「已发下一步清单」才能进本周周结。' },
-          mentorships: { no: '04', title: '全程陪跑', description: '两节点解锁；SOP 达上限标黄、超上限标红。' },
-          mocks: { no: '05', title: '模拟面试', description: '2 席 × 100 元；主副考官同人时必须勾「副席自行外包」。' },
-          settle: { no: '06', title: '周结与对外费用', description: '财务提交 → 另一人复核 → 确认打款；对外费用支持专户直付与成员垫付报销。' }
+          overview: { no: '01', title: '财务总览', description: '钱在谁手里、该给谁多少、公账还剩多少，一眼看清。' },
+          books: { no: '02', title: '卖书发货', description: '书账金额、早鸟池占用、发货和进群，都在这张表。' },
+          plannings: { no: '03', title: '30 分钟规划', description: '每单 60 元；勾上「已发下一步清单」才算完成，进入这周结算。' },
+          mentorships: { no: '04', title: '全程陪跑', description: '分两次解锁；进度到上限会变黄、超过变红。' },
+          mocks: { no: '05', title: '模拟面试', description: '2 位考官各 100 元；同一人兼任主副时，要勾「副考官自行外包」。' },
+          settle: { no: '06', title: '周结与团队支出', description: '一个人提交 → 另一人复核 → 确认转账；团队支出可以公款直接付，也可以成员先垫再还。' }
         };
         return m[this.view] || m.overview;
       },
@@ -3157,12 +3478,13 @@ a { color: var(--brass); }
           { id: 'plannings', label: '30 分钟规划', icon: 'Clock', count: (d.plannings || []).length },
           { id: 'mentorships', label: '全程陪跑', icon: 'GraduationCap', count: (d.mentorships || []).length },
           { id: 'mocks', label: '模拟面试', icon: 'MessagesSquare', count: (d.mocks || []).length },
-          { id: 'settle', label: '周结与费用', icon: 'Wallet', count: this.auditLocked ? '!' : null }
+          { id: 'settle', label: '周结与支出', icon: 'Wallet', count: this.auditLocked ? '!' : null }
         ];
       },
 
       financial() { return this.data ? F.computeFinancials(this.data) : null; },
       inventory() { return this.data ? F.inventory(this.data) : null; },
+      lockQueue() { return this.data ? F.firstFullLockQueue(this.data) : []; },
       settlement() { return this.data ? F.buildSettlement(this.data, this.weekLabel) : null; },
 
       activeAudit() {
@@ -3282,11 +3604,9 @@ a { color: var(--brass); }
         if (!this.data) return [];
         return this.data.plannings.map((p) => {
           const s = F.studentById(this.data, p.studentId) || {};
-          const expired = s.lockInStatus === 'locked' && s.lockInExpireAt && s.lockInExpireAt < this.today;
           return Object.assign({}, p, {
             wechat: s.wechat || '—', trackTag: s.trackTag || '—', levelTag: s.levelTag || '',
-            lockInStatus: s.lockInStatus || 'none', lockInExpireAt: s.lockInExpireAt || '',
-            lockExpired: expired, isRefunded: F.isRefunded(s),
+            isRefunded: F.isRefunded(s),
             hay: [p.studentId, s.wechat, s.trackTag, p.source, p.assignee].join(' ').toLowerCase()
           });
         });
@@ -3346,15 +3666,26 @@ a { color: var(--brass); }
       auditsDesc() { return this.data ? this.data.weeklyAudits.slice().reverse() : []; },
 
       newOrderTier() { return this.newOrder ? F.TIER[this.newOrder.tier] : null; },
+      tierDetails() { return this.newOrder ? (TIER_DETAILS[this.newOrder.tier] || []) : []; },
       newOrderKind() { return this.newOrderTier ? this.newOrderTier.kind : 'book'; },
       newOrderSplit() {
         const t = this.newOrderTier;
-        if (!t) return { labor: 0, pub: 0 };
+        if (!t) return { labor: 0, pub: 0, laborPct: 0, pubPct: 0, partsText: '' };
         let labor = 0;
-        if (t.kind === 'plan' || t.kind === 'bundle') labor = 60;
-        if (t.kind === 'mock') labor = 200;
-        if (t.kind === 'full') labor = F.FULL_LABOR_TOTAL[t.price] || 0;
-        return { labor, pub: F.round2(t.price - labor) };
+        let partsText = '';
+        if (t.kind === 'plan' || t.kind === 'bundle') {
+          labor = 60;
+          partsText = '30 分钟规划 60';
+        } else if (t.kind === 'mock') {
+          labor = 200;
+          partsText = '模拟面试 200（主副各 100）';
+        } else if (t.kind === 'full') {
+          labor = F.FULL_LABOR_TOTAL[t.price] || 0;
+          partsText = '全程主带 ' + (F.FULL_MENTOR_FEE_DIRECT[t.price] || 0) + ' + 模拟面试 200（主副各 100）';
+        }
+        const pub = F.round2(t.price - labor);
+        const pct = (x) => Math.round((x / t.price) * 1000) / 10;
+        return { labor, pub, laborPct: pct(labor), pubPct: pct(pub), partsText };
       },
       newOrderRec() {
         if (!this.data || !this.newOrder) return null;
@@ -3611,10 +3942,10 @@ a { color: var(--brass); }
       },
       mentorStatus(m) {
         if (m.voided) return { label: '已作废', cls: 'st-void' };
-        if (F.n(m.partialSettlement) > 0) return m.partialPaidWeek ? { label: 'B 档已结 ' + m.partialPaidWeek, cls: 'st-paid' } : { label: 'B 档待结', cls: 'st-ready' };
+        if (F.n(m.partialSettlement) > 0) return m.partialPaidWeek ? { label: 'B 档已结 ' + m.partialPaidWeek, cls: 'st-paid' } : { label: 'B 档这周能结', cls: 'st-ready' };
         if (m.milestone2PaidWeek) return { label: '已结清', cls: 'st-paid' };
         if (m.milestone1PaidWeek) return { label: '节点 1 已结', cls: 'st-paid' };
-        if (m.milestone1Unlocked) return { label: '节点 1 待结', cls: 'st-ready' };
+        if (m.milestone1Unlocked) return { label: '节点 1 这周能结', cls: 'st-ready' };
         return { label: '进行中', cls: 'st-wait' };
       },
       auditSummaryStudents(a) {
@@ -3631,7 +3962,7 @@ a { color: var(--brass); }
         const opts = options || {};
         if (this.saving) { this.showToast('正在保存，请稍候…', 'warn'); return false; }
         if (this.activeAudit && !opts.allowLocked) {
-          this.showToast('周结单已锁定待复核；完成复核打款或撤回后才能改业务数据。', 'warn');
+          this.showToast('周结单在等复核；完成复核转账或撤回后，才能继续改业务数据。', 'warn');
           return false;
         }
         const draft = F.clone(this.data);
@@ -3715,24 +4046,12 @@ a { color: var(--brass); }
           const x = d.plannings.find((z) => z.id === p.id); if (x) x.outsourceNote = v;
         }, '填写规划外包说明 ' + p.studentId);
       },
-      async setLockExpire(studentOrId, value) {
-        const v = String(value || '');
-        const sid = typeof studentOrId === 'string' ? studentOrId : (studentOrId && studentOrId.id);
-        await this.commitData((d) => {
-          const s = d.students.find((x) => x.id === sid);
-          if (s) {
-            s.lockInExpireAt = v;
-            if (v && s.lockInStatus === 'none') s.lockInStatus = 'locked';
-          }
-        }, '更新首批全程锁位截止日 ' + sid, { successMsg: '锁位截止日已更新' });
-      },
-
       // ------------------------------------------------------ 全程陪跑
       async setMentorAssignee(m, value) {
         const ok = await this.commitData((d) => {
           const x = d.mentorships.find((z) => z.id === m.id);
           if (x) {
-            if (x.milestone1PaidWeek || x.milestone2PaidWeek || x.partialPaidWeek) throw new Error('已发生周结打款的全程不能再改派');
+            if (x.milestone1PaidWeek || x.milestone2PaidWeek || x.partialPaidWeek) throw new Error('已经周结转账的全程不能再改派');
             x.assignee = value;
           }
         }, '改派全程主带人 ' + m.studentId + ' → ' + F.memberName(this.data, value), { successMsg: '全程主带人已改派' });
@@ -3769,7 +4088,7 @@ a { color: var(--brass); }
         const ok = await this.commitData((d) => {
           const x = d.mentorships.find((z) => z.id === m.id);
           if (!x) return;
-          if (x[paidField]) throw new Error('该节点已打款，不能改解锁状态');
+          if (x[paidField]) throw new Error('该节点已经转过账，不能改解锁状态');
           if (F.n(x.partialSettlement) > 0) throw new Error('B 档折算后不再使用节点解锁');
           x[field] = !x[field];
         }, '更新全程节点解锁 ' + m.studentId + ' · ' + (which === 'm1' ? '节点1' : '节点2') + (m[field] ? ' → 未解锁' : ' → 已解锁'), { successMsg: '节点解锁状态已更新' });
@@ -3832,13 +4151,13 @@ a { color: var(--brass); }
       planStatus(p) {
         if (p.voided) return { label: '已作废', cls: 'st-void' };
         if (p.paidWeek) return { label: '已结 ' + p.paidWeek, cls: 'st-paid' };
-        if (p.proofDone) return { label: '本周待结', cls: 'st-ready' };
+        if (p.proofDone) return { label: '这周能结', cls: 'st-ready' };
         return { label: '未完成', cls: 'st-wait' };
       },
       mockStatus(m) {
         if (m.voided) return { label: '已作废', cls: 'st-void' };
         if (m.paidWeek) return { label: '已结 ' + m.paidWeek, cls: 'st-paid' };
-        if (m.proofDone) return { label: '本周待结', cls: 'st-ready' };
+        if (m.proofDone) return { label: '这周能结', cls: 'st-ready' };
         return { label: '未完成', cls: 'st-wait' };
       },
       bookTag(b) {
@@ -3848,25 +4167,21 @@ a { color: var(--brass); }
         return '原价';
       },
       auditStatusLabel(a) {
-        return ({ submitted: '待复核', reviewed: '已复核待打款', paid: '已打款' })[a.status] || a.status;
+        return ({ submitted: '待复核', reviewed: '已复核待转账', paid: '已转账' })[a.status] || a.status;
       },
       auditStatusClass(a) {
         return ({ submitted: 'st-wait', reviewed: 'st-ready', paid: 'st-paid' })[a.status] || '';
       },
-      lockCell(s) {
-        if (s.lockInStatus === 'converted') return '已转全程';
-        return s.lockInExpireAt || '—';
-      },
-
       // ------------------------------------------------------ 新单
       blankNewOrder() {
+        const tracks = this.trackTags || [];
+        const levels = this.levelTags || [];
         return {
-          tier: 'book_early', trackTag: '计院', levelTag: '常规有项目',
+          tier: 'book_early', trackTag: tracks[0] || '计院', levelTag: levels[0] || '常规有项目',
           studentId: '', studentIdTouched: false, wechat: '',
           paidDate: F.todayStr(), planAssignee: '', mentorAssignee: '',
           leadMemberId: '', assistMemberId: '', assistOutsourced: false, assistOutsourceNote: '',
-          mockMode: '线下', mockScheduledAt: '', lockFull: false,
-          lockInExpireAt: F.datePlusDays(7), error: ''
+          mockMode: '线下', mockScheduledAt: '', error: ''
         };
       },
 
@@ -4052,13 +4367,14 @@ a { color: var(--brass); }
       openRefund(studentId) {
         if (this.auditLocked) { this.showToast('周结单待复核中，业务数据暂时锁定。', 'warn'); return; }
         this.refund = this.blankRefund();
-        if (studentId) this.refund.studentId = studentId;
         this.modal.refund = true;
+        if (studentId) this.onRefundStudentChange(studentId);
       },
 
       onRefundStudentChange(studentId) {
         this.refund.studentId = studentId || '';
-        this.refund.node = 'A';
+        const s = studentId ? F.studentById(this.data, studentId) : null;
+        this.refund.node = s && ['book_early', 'book_reg', 'plan_only', 'mock_only'].includes(s.currentTier) ? 'S' : 'A';
         this.refund.partialSettlement = 250;
         this.refund.mockRefund150 = false;
         this.refund.customAmount = '';
@@ -4067,7 +4383,7 @@ a { color: var(--brass); }
       },
 
       refundNodeTitle(node) {
-        return ({ A: 'A · 未启动实质服务（仅寄书）', B: 'B · 轻中度启动（已规划或第 1 轮简历/方案）', C: 'C · 深度服务不退费', D: 'D · 跟进人过失 / 外包翻车致退费' })[node] || '';
+        return ({ A: 'A · 未启动实质服务（仅寄书）', B: 'B · 轻中度启动（已规划或第 1 轮简历/方案）', C: 'C · 深度服务不退费', D: 'D · 跟进人过失 / 外包翻车致退费', S: 'S · 单项未开展退费' })[node] || '';
       },
 
       async submitRefund() {
@@ -4075,7 +4391,7 @@ a { color: var(--brass); }
         const s = this.refundStudent;
         if (!s) return;
         if (this.refundQuote && this.refundQuote.amount > F.n(s.totalPaid) + 0.01) {
-          this.showToast('退款金额不能超过该生累计实收 ' + this.money(s.totalPaid), 'error');
+          this.showToast('退款金额不能超过该生已付总额 ' + this.money(s.totalPaid), 'error');
           return;
         }
         const payload = F.clone(this.refund);
@@ -4089,7 +4405,7 @@ a { color: var(--brass); }
         this.setView('overview');
       },
 
-      // ------------------------------------------------------ 对外费用
+      // ------------------------------------------------------ 团队支出
       blankExpense() {
         return { date: F.todayStr(), category: F.EXPENSE_CATEGORIES[0], amount: '', paySource: 'public_wallet', payerMemberId: this.currentOperatorId, note: '' };
       },
@@ -4103,7 +4419,7 @@ a { color: var(--brass); }
         const p = this.expense;
         if (!(F.n(p.amount) > 0)) { this.showToast('请输入大于 0 的金额', 'warn'); return; }
         if (!p.category) { this.showToast('请选择费用分类', 'warn'); return; }
-        if (p.paySource === 'member_advance' && !p.payerMemberId) { this.showToast('成员垫付必须选择垫付人', 'warn'); return; }
+        if (p.paySource === 'member_advance' && !p.payerMemberId) { this.showToast('成员先垫时，必须选是谁垫的', 'warn'); return; }
         const payload = F.clone(p);
         payload.amount = F.round2(F.n(payload.amount));
         const success = await this.commitData((d) => {
@@ -4113,27 +4429,27 @@ a { color: var(--brass); }
             payerMemberId: payload.paySource === 'member_advance' ? payload.payerMemberId : '',
             reimbursedWeek: '', note: payload.note || '', createdBy: this.currentOperatorId
           });
-        }, '录入对外费用 ' + payload.category + ' ' + payload.amount + '元', { successMsg: '已记入对外费用' });
+        }, '录入团队支出 ' + payload.category + ' ' + payload.amount + '元', { successMsg: '已记入团队支出' });
         if (success) this.modal.expense = false;
       },
       async deleteExpense(e) {
-        if (e.reimbursedWeek) { this.showToast('该笔垫付已报销，不能删除。', 'warn'); return; }
-        if (!systemConfirm('删除这笔对外费用？\n' + e.date + ' · ' + e.category + ' · ' + this.money(e.amount))) return;
+        if (e.reimbursedWeek) { this.showToast('这笔垫款已经还了，不能删除。', 'warn'); return; }
+        if (!systemConfirm('删除这笔团队支出？\n' + e.date + ' · ' + e.category + ' · ' + this.money(e.amount))) return;
         await this.commitData((d) => {
           const x = d.externalExpenses.find((z) => z.id === e.id);
-          if (x && x.reimbursedWeek) throw new Error('该笔垫付已报销，不能删除');
+          if (x && x.reimbursedWeek) throw new Error('这笔垫款已经还了，不能删除');
           d.externalExpenses = d.externalExpenses.filter((z) => z.id !== e.id);
-        }, '删除误录对外费用 ' + e.id + ' ' + e.category + ' ' + e.amount + '元', { successMsg: '已删除该笔费用' });
+        }, '删除误录的团队支出 ' + e.id + ' ' + e.category + ' ' + e.amount + '元', { successMsg: '已删除这笔支出' });
       },
 
       // ------------------------------------------------------ 周结流程
       async submitAudit() {
         if (this.activeAudit) { this.showToast('已有待复核的周结单，请先完成复核或撤回。', 'warn'); return; }
         const st = F.buildSettlement(this.data, this.weekLabel);
-        if (!st.rows.length) { this.showToast('本周没有可结算的劳务或待报销垫付。', 'warn'); return; }
+        if (!st.rows.length) { this.showToast('这周没有可结的劳务，也没有要还的垫款。', 'warn'); return; }
         const audit = F.makeAudit(this.data, st, this.currentOperatorId);
         const success = await this.commitData((d) => { d.weeklyAudits.push(F.clone(audit)); },
-          '提交周结复核 ' + audit.week + '（劳务 ' + st.totalLaborPaid + ' + 报销 ' + st.totalReimbursePaid + '）',
+          '提交周结复核 ' + audit.week + '（劳务 ' + st.totalLaborPaid + ' + 还垫款 ' + st.totalReimbursePaid + '）',
           { allowLocked: true, successMsg: '已锁定本周账单，等待其他成员复核' });
         if (success) this.view = 'settle';
       },
@@ -4161,17 +4477,17 @@ a { color: var(--brass); }
           x.auditedAt = new Date().toISOString();
           x.status = 'reviewed';
         }, '复核通过周结 ' + a.week, { allowLocked: true, successMsg: '复核通过：' + this.operator.name });
-        if (ok) this.showToast('复核通过，已解锁微信周报与「确认已打款」', 'ok');
+        if (ok) this.showToast('复核通过，可以复制微信周报、确认已转账了', 'ok');
       },
 
       async confirmPaidAudit() {
         const a = this.activeAudit;
         if (!a) return;
         if (a.status !== 'reviewed') { this.showToast('需要先由另一名成员复核通过。', 'warn'); return; }
-        if (!systemConfirm('确认已按本周账单向成员打款并报销？\n\n本周实转合计：' + this.money(a.totalPaidOut) + '\n（劳务 ' + this.money(a.totalLaborPaid) + ' + 报销 ' + this.money(a.totalReimbursePaid) + '）\n\n确认后会回写 paidWeek / reimbursedWeek。')) return;
+        if (!systemConfirm('确认已经按这张账单把钱转给成员了吗？\n\n这周总共要发：' + this.money(a.totalPaidOut) + '\n（劳务 ' + this.money(a.totalLaborPaid) + ' + 还垫款 ' + this.money(a.totalReimbursePaid) + '）\n\n确认后会把这周的劳务和垫款都记为已结。')) return;
         const ok = await this.commitData((d) => { F.markAuditPaid(d, a.id, this.currentOperatorId); },
-          '确认周结打款 ' + a.week + ' 合计 ' + a.totalPaidOut + '元',
-          { allowLocked: true, successMsg: '已确认打款并回写结算标记' });
+          '确认周结转账 ' + a.week + ' 合计 ' + a.totalPaidOut + '元',
+          { allowLocked: true, successMsg: '已确认转账，这周劳务和垫款都记为已结' });
         if (ok) this.setView('overview');
       },
 
@@ -4195,45 +4511,45 @@ a { color: var(--brass); }
         if (!audit) return '';
         const f = this.financial;
         const lines = [];
-        lines.push('【' + audit.week + ' 财务周结对账】');
-        lines.push('累计实收：' + this.plain(f.totalReceived) + ' 元｜累计退费：' + this.plain(f.totalRefunded) +
-          ' 元｜累计对外费用：' + this.plain(f.totalExternalExpenses) + ' 元（其中待报销：' + this.plain(f.pendingReimburse) + ' 元）');
-        lines.push('本周财务打款合计：' + this.plain(audit.totalPaidOut) + ' 元');
+        lines.push('【' + audit.week + ' 本周结算】');
+        lines.push('累计收到：' + this.plain(f.totalReceived) + ' 元｜已退给学生：' + this.plain(f.totalRefunded) +
+          ' 元｜团队支出：' + this.plain(f.totalExternalExpenses) + ' 元（还没还的成员垫款：' + this.plain(f.pendingReimburse) + ' 元）');
+        lines.push('这周总共要发：' + this.plain(audit.totalPaidOut) + ' 元');
         this.members.forEach((m) => {
           const b = (audit.breakdown && audit.breakdown[m.id]) || { labor: 0, reimburse: 0 };
-          lines.push('- ' + m.name + '：劳务 ' + this.plain(b.labor) + ' + 报销 ' + this.plain(b.reimburse) + ' = ' + this.plain(F.n(b.labor) + F.n(b.reimburse)) + ' 元');
+          lines.push('- ' + m.name + '：劳务 ' + this.plain(b.labor) + ' + 还垫款 ' + this.plain(b.reimburse) + ' = ' + this.plain(F.n(b.labor) + F.n(b.reimburse)) + ' 元');
         });
-        lines.push('当前冻结劳务池：' + this.plain(f.frozenMentor + f.pendingMock) + ' 元｜当前公账净池：' + this.plain(f.publicNetPool) +
+        lines.push('还没结算的劳务：' + this.plain(f.frozenMentor + f.pendingMock) + ' 元｜公账结余：' + this.plain(f.publicNetPool) +
           ' 元（预计每人分红：' + this.plain(f.dividends.basePer) + ' 元）');
         const financeName = (this.members.find((m) => m.role === 'finance') || {}).name || '—';
         const reviewer = F.memberName(this.data, audit.auditedBy || '');
-        lines.push('财务专户应有余额：' + this.plain(f.walletTheoretical) + ' 元（核账状态：' +
-          (f.balanced ? '恒等式配平' : '差额告警') + '｜财务：' + financeName + '｜复核：' + (audit.auditedBy ? reviewer : '待复核') + '）');
+        lines.push('微信公款应该还剩：' + this.plain(f.walletTheoretical) + ' 元（对账：' +
+          (f.balanced ? '账对得上' : '还差 ' + this.plain(f.diff)) + '｜财务：' + financeName + '｜复核：' + (audit.auditedBy ? reviewer : '待复核') + '）');
         return lines.join('\n');
       },
 
       buildOverviewText() {
         const f = this.financial;
         const lines = [];
-        lines.push('【2027 复试项目 · 全期财务总览】');
+        lines.push('【2027 复试项目 · 全期账目】');
         lines.push('生成时间：' + new Date().toLocaleString('zh-CN') + '｜当前操作人：' + this.operator.name);
         lines.push('');
-        lines.push('累计总实收：' + this.plain(f.totalReceived) + ' 元｜累计退费：' + this.plain(f.totalRefunded) +
-          ' 元｜净实收：' + this.plain(f.totalReceived - f.totalRefunded) + ' 元');
-        lines.push('有效个人劳务合计：' + this.plain(f.totalValidLabor) + ' 元｜公账总收入：' + this.plain(f.publicIncome) +
-          ' 元｜对外费用：' + this.plain(f.totalExternalExpenses) + ' 元｜公账净池：' + this.plain(f.publicNetPool) + ' 元');
-        lines.push('财务专户应有余额：' + this.plain(f.walletTheoretical) + ' 元｜对账：' + (f.balanced ? '完全配平' : '差额告警 ' + this.money(f.diff)));
+        lines.push('累计收到：' + this.plain(f.totalReceived) + ' 元｜已退给学生：' + this.plain(f.totalRefunded) +
+          ' 元｜实际留下：' + this.plain(f.totalReceived - f.totalRefunded) + ' 元');
+        lines.push('个人应得劳务合计：' + this.plain(f.totalValidLabor) + ' 元｜公账收入：' + this.plain(f.publicIncome) +
+          ' 元｜团队支出：' + this.plain(f.totalExternalExpenses) + ' 元｜公账结余：' + this.plain(f.publicNetPool) + ' 元');
+        lines.push('微信公款应该还剩：' + this.plain(f.walletTheoretical) + ' 元｜对账：' + (f.balanced ? '账对得上' : '还差 ' + this.money(f.diff)));
         lines.push('');
-        lines.push('个人收益：');
+        lines.push('四个人能拿多少：');
         this.memberRows.forEach((r) => {
-          lines.push('· ' + r.name + '（' + r.roleLabel + '）：已到手 ' + this.plain(r.received) + '｜本周待结 ' + this.plain(r.eligible) +
-            '｜冻结中 ' + this.plain(r.frozen) + '｜未结扣回 ' + this.plain(r.outstanding) + '｜待报销 ' + this.plain(r.reimburse) +
-            '｜预计分红 ' + this.plain(r.dividend) + '｜预计总到手 ' + this.plain(r.total) + ' 元');
+          lines.push('· ' + r.name + '（' + r.roleLabel + '）：已拿到 ' + this.plain(r.received) + '｜这周能结 ' + this.plain(r.eligible) +
+            '｜还没结算 ' + this.plain(r.frozen) + '｜还要扣款 ' + this.plain(r.outstanding) + '｜垫款还没还 ' + this.plain(r.reimburse) +
+            '｜预计分红 ' + this.plain(r.dividend) + '｜预计总共到手 ' + this.plain(r.total) + ' 元');
         });
         lines.push('');
         lines.push('库存：早鸟书 ' + this.inventory.earlyBookUsed + '/' + this.inventory.earlyBookLimit + '｜早鸟组合包 ' +
           this.inventory.earlyBundleUsed + '/' + this.inventory.earlyBundleLimit + '｜首批全程 ' + this.inventory.firstFullUsed + '/' + this.inventory.firstFullLimit);
-        lines.push('对账恒等式：财务专户应有余额 = 待发个人劳务净额 + 待报销成员垫付 + 公账净池');
+        lines.push('对账：微信公款应该还剩 = 还没发的劳务 + 还没还的垫款 + 公账结余');
         return lines.join('\n');
       },
 
@@ -4253,11 +4569,11 @@ a { color: var(--brass); }
         }
       },
 
-      async copyOverviewText() { await this.copyText(this.buildOverviewText(), '全期财务总览已复制'); },
+      async copyOverviewText() { await this.copyText(this.buildOverviewText(), '全期账目已复制'); },
 
       copyWeeklyReport() {
         const a = this.reportAudit;
-        if (!a) { this.showToast('还没有已复核的周结单可复制', 'warn'); return; }
+        if (!a) { this.showToast('还没有复核过的周结单可复制', 'warn'); return; }
         this.copyText(this.buildWeeklyReport(a), '微信周报已复制');
       },
 
@@ -4277,12 +4593,12 @@ a { color: var(--brass); }
       // ------------------------------------------------------ 团队配置
       async saveSubsidy(field, ev) {
         const pct = Number(ev.target.value);
-        if (!isFinite(pct) || pct < 0) { this.showToast('补贴比例必须为非负数', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
+        if (!isFinite(pct) || pct < 0) { this.showToast('辛苦费比例不能为负数', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
         const rate = pct / 100;
         const other = field === 'financeRate' ? F.n(this.data.meta.subsidyConfig.dispatcherRate) : F.n(this.data.meta.subsidyConfig.financeRate);
-        if (rate + other > 1.00001) { this.showToast('财务 + 派单补贴合计不能超过 100%', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
+        if (rate + other > 1.00001) { this.showToast('财务 + 派单辛苦费合计不能超过 100%', 'warn'); ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]); return; }
         const ok = await this.commitData((d) => { d.meta.subsidyConfig[field] = rate; },
-          '调整补贴比例 ' + field + ' → ' + pct + '%', { allowLocked: true, successMsg: '补贴比例已更新' });
+          '调整最后分账辛苦费 ' + field + ' → ' + pct + '%', { allowLocked: true, successMsg: '最后分账辛苦费已更新' });
         if (!ok) ev.target.value = this.ratePct(this.data.meta.subsidyConfig[field]);
       },
       async saveMemberRole(m, value) {
@@ -4301,6 +4617,69 @@ a { color: var(--brass); }
           else x.tags.push(tag);
         }, '调整成员方向标签 ' + m.name + ' ' + (has ? '移除 ' : '加入 ') + tag, { allowLocked: true });
         if (!ok && ev) ev.target.checked = has;
+      },
+
+      // ------------------------------------------------------ 学生标签选项（可自定义）
+      trackTagUsedCount(name) {
+        return (this.data.students || []).filter((s) => s.trackTag === name).length;
+      },
+      levelTagUsedCount(name) {
+        return (this.data.students || []).filter((s) => s.levelTag === name).length;
+      },
+      async addTrackTag() {
+        const name = String(this.tagDrafts.trackName || '').trim();
+        const prefix = String(this.tagDrafts.trackPrefix || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+        if (!name) { this.showToast('请先填写新方向名称', 'warn'); return false; }
+        if (name.length > 12) { this.showToast('方向名称请控制在 12 个字以内', 'warn'); return false; }
+        if (this.trackTags.includes(name)) { this.showToast('报考方向「' + name + '」已经存在', 'warn'); return false; }
+        if (!prefix) { this.showToast('请填编号前缀（1–4 位大写字母 / 数字，如 SE）', 'warn'); return false; }
+        const dup = this.trackOptions.find((t) => t.prefix === prefix);
+        if (dup) { this.showToast('编号前缀 ' + prefix + ' 已被方向「' + dup.name + '」使用', 'warn'); return false; }
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.tracks.push({ name, prefix });
+          // 新方向默认 4 位成员都能带，避免新增后无人可推荐；不需要可立即取消勾选。
+          d.members.forEach((m) => {
+            if (!Array.isArray(m.tags)) m.tags = [];
+            if (!m.tags.includes(name)) m.tags.push(name);
+          });
+        }, '新增学生报考方向 ' + name + '（编号前缀 ' + prefix + '）', {
+          allowLocked: true,
+          successMsg: '已新增报考方向「' + name + '」；4 位成员的「可带方向」已同步勾选，可按需取消。'
+        });
+        if (ok) { this.tagDrafts.trackName = ''; this.tagDrafts.trackPrefix = ''; }
+        return ok;
+      },
+      async removeTrackTag(name) {
+        if (this.trackOptions.length <= 1) { this.showToast('至少保留一个报考方向；可以先新增再删旧的。', 'warn'); return false; }
+        const used = this.trackTagUsedCount(name);
+        if (used) { this.showToast('还有 ' + used + ' 位学生的报考方向是「' + name + '」，不能删除。', 'warn'); return false; }
+        if (!systemConfirm('删除学生报考方向「' + name + '」？\n\n4 位成员的「可带方向」里也会同步移除它；已有历史记录不受影响。')) return false;
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.tracks = d.meta.tagConfig.tracks.filter((t) => t.name !== name);
+          d.members.forEach((m) => { m.tags = (m.tags || []).filter((t) => t !== name); });
+        }, '删除学生报考方向 ' + name, { allowLocked: true, successMsg: '已删除报考方向「' + name + '」' });
+        return ok;
+      },
+      async addLevelTag() {
+        const name = String(this.tagDrafts.levelName || '').trim();
+        if (!name) { this.showToast('请先填写新的难度 / 风险标签', 'warn'); return false; }
+        if (name.length > 16) { this.showToast('标签请控制在 16 个字以内', 'warn'); return false; }
+        if (this.levelTags.includes(name)) { this.showToast('难度 / 风险标签「' + name + '」已经存在', 'warn'); return false; }
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.levels.push(name);
+        }, '新增学生难度/风险标签 ' + name, { allowLocked: true, successMsg: '已新增学生标签「' + name + '」' });
+        if (ok) this.tagDrafts.levelName = '';
+        return ok;
+      },
+      async removeLevelTag(name) {
+        if (this.levelOptions.length <= 1) { this.showToast('至少保留一个难度 / 风险标签；可以先新增再删旧的。', 'warn'); return false; }
+        const used = this.levelTagUsedCount(name);
+        if (used) { this.showToast('还有 ' + used + ' 位学生的标签是「' + name + '」，不能删除。', 'warn'); return false; }
+        if (!systemConfirm('删除学生难度 / 风险标签「' + name + '」？\n\n已有历史记录不受影响。')) return false;
+        const ok = await this.commitData((d) => {
+          d.meta.tagConfig.levels = d.meta.tagConfig.levels.filter((x) => x !== name);
+        }, '删除学生难度/风险标签 ' + name, { allowLocked: true, successMsg: '已删除学生标签「' + name + '」' });
+        return ok;
       },
 
       // ------------------------------------------------------ 设置

@@ -60,8 +60,8 @@ function settleAndPay(d, week = '2027-W08') {
     ['bundle_early', 159, 60, 99],
     ['bundle_reg', 188, 60, 128],
     ['mock_only', 300, 200, 100],
-    ['full_1299', 1299, 950, 349],
-    ['full_1599', 1599, 1150, 449]
+    ['full_1299', 1299, 800, 499],
+    ['full_1599', 1599, 1000, 599]
   ];
   for (const [tier, paid, labor, pub] of cases) {
     const d = baseData();
@@ -74,12 +74,12 @@ function settleAndPay(d, week = '2027-W08') {
   }
 }
 
-// ------------------------------------------------------------ 3. 拆账细节：全程 750/950，mock 200，书 99/128
+// ------------------------------------------------------------ 3. 拆账细节：全程 800/1000（主带 600/800 + mock 200），书 99/128
 {
   const d = baseData();
   newOrder(d, 'full_1299', { studentId: '27-CS-01', trackTag: '计院' });
   const mt = d.mentorships[0];
-  eq(mt.totalFee, 750); eq(mt.milestone1Amount, 375); eq(mt.milestone2Amount, 375);
+  eq(mt.totalFee, 600); eq(mt.milestone1Amount, 300); eq(mt.milestone2Amount, 300);
   eq(d.mocks[0].feeEach, 100); eq(d.books[0].bookPrice, 99);
   eq(d.books[0].occupiesEarlyBook, false);
   eq(d.students[0].bookPrice, 99); eq(d.students[0].totalPaid, 1299);
@@ -88,7 +88,7 @@ function settleAndPay(d, week = '2027-W08') {
 {
   const d = baseData();
   newOrder(d, 'full_1599', { studentId: '27-CS-01', trackTag: '计院' });
-  eq(d.mentorships[0].totalFee, 950); eq(d.mentorships[0].milestone1Amount, 475);
+  eq(d.mentorships[0].totalFee, 800); eq(d.mentorships[0].milestone1Amount, 400);
   eq(d.books[0].bookPrice, 128);
 }
 
@@ -122,10 +122,10 @@ function settleAndPay(d, week = '2027-W08') {
   checkBalanced(d, 'book->plan');
   F.applyUpgrade(d, { studentId: '27-CS-01', option: 'full_1299', mentorAssignee: 'tlp', leadMemberId: 'tlp', assistMemberId: 'yz', date: '2027-02-01' });
   eq(d.students[0].totalPaid, 1299);
-  eq(d.mentorships[0].totalFee, 690, 'bundle -> 1299 主带费应为 690');
+  eq(d.mentorships[0].totalFee, 540, 'bundle -> 1299 主带费应为 540（800 − 规划 60 − 模拟 200）');
   checkBalanced(d, 'bundle->1299');
-  let x = fin(d); eq(x.totalValidLabor, 950); eq(x.publicIncome, 349);
-  eq(x.alloc.tlp.validGross, 690 + 60 + 100); eq(x.alloc.yz.validGross, 100);
+  let x = fin(d); eq(x.totalValidLabor, 800); eq(x.publicIncome, 499);
+  eq(x.alloc.tlp.validGross, 540 + 60 + 100); eq(x.alloc.yz.validGross, 100);
   ok(d.plannings.length === 1 && d.mocks.length === 1 && d.books.length === 1);
 }
 {
@@ -134,8 +134,8 @@ function settleAndPay(d, week = '2027-W08') {
   newOrder(d, 'book_early', { studentId: '27-CS-01' });
   F.applyUpgrade(d, { studentId: '27-CS-01', option: 'full_1299', mentorAssignee: 'yz', leadMemberId: 'yz', assistMemberId: 'xyt', date: '2027-02-01' });
   x = checkBalanced(d, 'book->1299');
-  eq(d.mentorships[0].totalFee, 750); eq(d.mocks.length, 1); eq(d.plannings.length, 0);
-  eq(d.students[0].totalPaid, 1299); eq(x.totalValidLabor, 950); eq(x.publicIncome, 349);
+  eq(d.mentorships[0].totalFee, 600); eq(d.mocks.length, 1); eq(d.plannings.length, 0);
+  eq(d.students[0].totalPaid, 1299); eq(x.totalValidLabor, 800); eq(x.publicIncome, 499);
   eq(d.students[0].payments[1].amount, 1200);
 }
 {
@@ -146,7 +146,7 @@ function settleAndPay(d, week = '2027-W08') {
   eq(d.students[0].currentTier, 'bundle_reg'); eq(d.students[0].totalPaid, 188);
   F.applyUpgrade(d, { studentId: '27-AI-01', option: 'full_1599', mentorAssignee: 'yz', leadMemberId: 'yz', assistMemberId: 'tlp' });
   checkBalanced(d, 'bundle_reg->1599');
-  eq(d.mentorships[0].totalFee, 890); eq(fin(d).totalValidLabor, 1150); eq(fin(d).publicIncome, 449);
+  eq(d.mentorships[0].totalFee, 740); eq(fin(d).totalValidLabor, 1000); eq(fin(d).publicIncome, 599);
   eq(d.students[0].payments.at(-1).amount, 1411);
 }
 {
@@ -165,9 +165,9 @@ function settleAndPay(d, week = '2027-W08') {
   newOrder(d, 'plan_only', { studentId: '27-WA-01', trackTag: '网安' });
   F.applyUpgrade(d, { studentId: '27-WA-01', option: 'full_1299', mentorAssignee: 'tlp', leadMemberId: 'tlp', assistMemberId: 'yz' });
   checkBalanced(d, 'plan->1299');
-  eq(d.mentorships[0].totalFee, 690); eq(d.books.length, 1); eq(d.books[0].bookPrice, 99);
+  eq(d.mentorships[0].totalFee, 540); eq(d.books.length, 1); eq(d.books[0].bookPrice, 99);
   eq(d.students[0].bookPrice, 99); eq(d.students[0].totalPaid, 1299);
-  eq(fin(d).totalValidLabor, 950); eq(fin(d).publicIncome, 349);
+  eq(fin(d).totalValidLabor, 800); eq(fin(d).publicIncome, 499);
 }
 {
   // mock_only -> full 1299（已有 mock 不补建）
@@ -175,8 +175,8 @@ function settleAndPay(d, week = '2027-W08') {
   newOrder(d, 'mock_only', { studentId: '27-WA-01', trackTag: '网安' });
   F.applyUpgrade(d, { studentId: '27-WA-01', option: 'full_1299', mentorAssignee: 'tlp', leadMemberId: 'tlp', assistMemberId: 'yz' });
   checkBalanced(d, 'mock->1299');
-  eq(d.mocks.length, 1); eq(d.mentorships[0].totalFee, 750); eq(d.books.length, 1);
-  eq(fin(d).totalValidLabor, 950); eq(fin(d).publicIncome, 349);
+  eq(d.mocks.length, 1); eq(d.mentorships[0].totalFee, 600); eq(d.books.length, 1);
+  eq(fin(d).totalValidLabor, 800); eq(fin(d).publicIncome, 499);
   eq(d.students[0].payments.at(-1).amount, 999);
 }
 {
@@ -185,9 +185,9 @@ function settleAndPay(d, week = '2027-W08') {
   newOrder(d, 'full_1299', { studentId: '27-CS-01' });
   F.applyUpgrade(d, { studentId: '27-CS-01', option: 'full_1599' });
   checkBalanced(d, '1299->1599');
-  eq(d.mentorships[0].totalFee, 950); eq(d.mentorships[0].tier, 1599);
-  eq(d.mentorships[0].milestone1Amount, 475); eq(d.mentorships[0].milestone2Amount, 475);
-  eq(d.students[0].totalPaid, 1599); eq(fin(d).totalValidLabor, 1150); eq(fin(d).publicIncome, 449);
+  eq(d.mentorships[0].totalFee, 800); eq(d.mentorships[0].tier, 1599);
+  eq(d.mentorships[0].milestone1Amount, 400); eq(d.mentorships[0].milestone2Amount, 400);
+  eq(d.students[0].totalPaid, 1599); eq(fin(d).totalValidLabor, 1000); eq(fin(d).publicIncome, 599);
   eq(d.students[0].payments.at(-1).amount, 300);
 }
 {
@@ -197,8 +197,8 @@ function settleAndPay(d, week = '2027-W08') {
   newOrder(d, 'mock_only', { studentId: '27-AI-01', trackTag: 'AI' });
   F.applyUpgrade(d, { studentId: '27-AI-01', option: 'full_1599', mentorAssignee: 'yz', leadMemberId: 'yz', assistMemberId: 'tlp' });
   checkBalanced(d, 'mock->1599');
-  eq(d.mentorships[0].totalFee, 950); eq(fin(d).totalValidLabor, 1150); eq(fin(d).publicIncome, 449);
-  eq(d.mentorships[0].milestone1Amount, 475);
+  eq(d.mentorships[0].totalFee, 800); eq(fin(d).totalValidLabor, 1000); eq(fin(d).publicIncome, 599);
+  eq(d.mentorships[0].milestone1Amount, 400);
 }
 
 // ------------------------------------------------------------ 6. 模拟席位校验 / 推荐排序
@@ -247,14 +247,14 @@ function settleAndPay(d, week = '2027-W08') {
   const mt = d.mentorships[0];
   mt.milestone1Unlocked = true;
   st = F.buildSettlement(d, '2027-W08');
-  // yz: plan60 + mock lead100 =160; xyt: mock assist100 + reimburse1200 = 1300; tlp: m1 375
-  eq(st.totalGrossLabor, 60 + 200 + 375);
+  // yz: plan60 + mock lead100 =160; xyt: mock assist100 + reimburse1200 = 1300; tlp: m1 300
+  eq(st.totalGrossLabor, 60 + 200 + 300);
   eq(st.totalReimbursePaid, 1200);
-  eq(st.totalPaidOut, 1835);
+  eq(st.totalPaidOut, 1760);
   eq(st.breakdown.yz.labor, 160);
   eq(st.breakdown.xyt.labor, 100);
   eq(st.breakdown.xyt.reimburse, 1200);
-  eq(st.breakdown.tlp.labor, 375);
+  eq(st.breakdown.tlp.labor, 300);
 
   const audit = F.makeAudit(d, st, 'kwh');
   d.weeklyAudits.push(audit);
@@ -270,11 +270,11 @@ function settleAndPay(d, week = '2027-W08') {
   eq(x.eligibleGross, 0);
   eq(x.pendingReimburse, 0);
   eq(F.buildSettlement(d, '2027-W09').totalPaidOut, 0, '已结项不能重复进周结');
-  eq(x.paidNetLabor, 160 + 100 + 375);
+  eq(x.paidNetLabor, 160 + 100 + 300);
   // 节点 2 解锁后再结一次
   d.mentorships[0].milestone2Unlocked = true;
   const st2 = F.buildSettlement(d, '2027-W09');
-  eq(st2.totalPaidOut, 375);
+  eq(st2.totalPaidOut, 300);
   const a2 = F.makeAudit(d, st2, 'kwh'); d.weeklyAudits.push(a2); a2.status = 'reviewed'; a2.auditedBy = 'yz';
   F.markAuditPaid(d, a2.id, 'kwh');
   checkBalanced(d, 'after m2');
@@ -350,7 +350,7 @@ function settleAndPay(d, week = '2027-W08') {
   checkBalanced(d, 'refund C');
   eq(d.mocks[0].voided, true);
   eq(d.mentorships[0].voided, false);
-  eq(fin(d).totalValidLabor, 750);
+  eq(fin(d).totalValidLabor, 600);
   eq(fin(d).publicIncome, beforePub + 50);
   eq(d.students[0].refund.refundAmount, 150);
 }
@@ -364,25 +364,25 @@ function settleAndPay(d, week = '2027-W08') {
   checkBalanced(d, 'refund C book');
 }
 {
-  // D: 已付节点1 375，再发生退费 -> 未发归零；已发生 clawback 375
+  // D: 已付节点1 300，再发生退费 -> 未发归零；已发生 clawback 300
   const d = baseData();
   newOrder(d, 'full_1299', { studentId: '27-CS-01', mentorAssignee: 'yz' });
   d.mentorships[0].milestone1Unlocked = true;
   const st = F.buildSettlement(d, '2027-W08');
   const a = F.makeAudit(d, st, 'kwh'); d.weeklyAudits.push(a); a.status = 'reviewed'; a.auditedBy = 'tlp';
   F.markAuditPaid(d, a.id, 'kwh');
-  eq(fin(d).totalPaidGross, 375);
+  eq(fin(d).totalPaidGross, 300);
   const beforeValid = fin(d).totalValidLabor;
   const qd = F.quoteRefund(d, d.students[0], 'D', { customAmount: 500 });
   eq(qd.amount, 599, 'D 自定义 500 + 未寄出书价 99');
   F.applyRefund(d, { studentId: '27-CS-01', node: 'D', responsibleMemberId: 'yz', customAmount: 500, note: '外包翻车' });
   checkBalanced(d, 'refund D');
-  eq(d.clawbacks.length, 1); eq(d.clawbacks[0].amount, 375); eq(d.clawbacks[0].memberId, 'yz');
-  eq(d.mentorships[0].totalFee, 375, 'D 后只保留已付部分');
+  eq(d.clawbacks.length, 1); eq(d.clawbacks[0].amount, 300); eq(d.clawbacks[0].memberId, 'yz');
+  eq(d.mentorships[0].totalFee, 300, 'D 后只保留已付部分');
   eq(fin(d).totalValidLabor, 0, 'D 后净有效劳务为 0');
   ok(fin(d).pendingLaborNet < 0, 'D 后未发净额为负（待扣回）');
   eq(fin(d).clawbackOutstanding ? undefined : undefined, undefined);
-  eq(fin(d).totalClawbackOutstanding, 375);
+  eq(fin(d).totalClawbackOutstanding, 300);
   // 若该成员下次有可结劳务，先扣回
   newOrder(d, 'plan_only', { studentId: '27-CS-02', planAssignee: 'yz' });
   d.plannings.find(p => p.studentId === '27-CS-02').proofDone = true;
@@ -393,7 +393,7 @@ function settleAndPay(d, week = '2027-W08') {
   F.markAuditPaid(d, a2.id, 'kwh');
   checkBalanced(d, 'clawback applied');
   eq(d.clawbacks[0].settledAmount, 60);
-  eq(fin(d).totalClawbackOutstanding, 315);
+  eq(fin(d).totalClawbackOutstanding, 240);
 }
 
 // ------------------------------------------------------------ 9. 对外费用两种支付方式
@@ -405,14 +405,14 @@ function settleAndPay(d, week = '2027-W08') {
     paySource: 'public_wallet', payerMemberId: '', reimbursedWeek: '', note: '直付', createdBy: 'kwh'
   });
   let x = checkBalanced(d, 'expense direct');
-  eq(x.directExpenses, 1200); eq(x.pendingReimburse, 0); eq(x.publicNetPool, 349 - 1200);
+  eq(x.directExpenses, 1200); eq(x.pendingReimburse, 0); eq(x.publicNetPool, 499 - 1200);
   d.externalExpenses.push({
     id: 'EX-002', date: '2027-02-02', category: '快递与包材费', amount: 88,
     paySource: 'member_advance', payerMemberId: 'xyt', reimbursedWeek: '', note: '垫付', createdBy: 'kwh'
   });
   x = checkBalanced(d, 'expense advance');
   eq(x.pendingReimburse, 88); eq(x.totalExternalExpenses, 1288);
-  eq(x.publicNetPool, 349 - 1288);
+  eq(x.publicNetPool, 499 - 1288);
   const st = F.buildSettlement(d, '2027-W08');
   eq(st.totalReimbursePaid, 88); eq(st.totalPaidOut, 88);
   const a = F.makeAudit(d, st, 'kwh'); d.weeklyAudits.push(a); a.status = 'reviewed'; a.auditedBy = 'tlp';
@@ -427,21 +427,21 @@ function settleAndPay(d, week = '2027-W08') {
   const d = baseData();
   newOrder(d, 'full_1299', { studentId: '27-CS-01' });
   let x = fin(d);
-  // 当前公账净池 349，无补贴 → 4 人各 87.25
-  close(x.dividends.basePer, 87.25);
-  close(x.dividends.byMember.yz, 87.25);
+  // 当前公账净池 499，无补贴 → 4 人各 124.75
+  close(x.dividends.basePer, 124.75);
+  close(x.dividends.byMember.yz, 124.75);
   d.meta.subsidyConfig = { financeRate: 0.02, dispatcherRate: 0.01 };
   x = fin(d);
-  close(x.dividends.financeSubsidy, 6.98);
-  close(x.dividends.dispatcherSubsidy, 3.49);
-  close(x.dividends.totalSubsidy, 10.47);
-  close(x.dividends.byMember.kwh, 91.61, 'kwh 基础+补贴');
-  close(x.dividends.byMember.tlp, 88.12, 'tlp 基础+补贴');
-  close(x.dividends.byMember.yz, 84.63);
-  close(x.dividends.byMember.xyt, 84.63);
+  close(x.dividends.financeSubsidy, 9.98);
+  close(x.dividends.dispatcherSubsidy, 4.99);
+  close(x.dividends.totalSubsidy, 14.97);
+  close(x.dividends.byMember.kwh, 130.99, 'kwh 基础+补贴');
+  close(x.dividends.byMember.tlp, 126, 'tlp 基础+补贴');
+  close(x.dividends.byMember.yz, 121.01);
+  close(x.dividends.byMember.xyt, 121.01);
   // 公账净池 <=0 时无补贴
   d.meta.subsidyConfig = { financeRate: 0.02, dispatcherRate: 0.01 };
-  d.externalExpenses.push({ id: 'EX-001', date: '2027-02-01', category: '其他对外费用', amount: 400, paySource: 'public_wallet', payerMemberId: '', reimbursedWeek: '', note: '', createdBy: 'kwh' });
+  d.externalExpenses.push({ id: 'EX-001', date: '2027-02-01', category: '其他团队支出', amount: 600, paySource: 'public_wallet', payerMemberId: '', reimbursedWeek: '', note: '', createdBy: 'kwh' });
   x = fin(d);
   ok(x.publicNetPool < 0, '此时公账净池应为负');
   eq(x.dividends.totalSubsidy, 0, '公账净池 <=0 时不应提补贴');
@@ -452,9 +452,9 @@ function settleAndPay(d, week = '2027-W08') {
   d2.members.forEach((m) => { m.role = 'member'; });
   x = fin(d2);
   eq(x.dividends.totalSubsidy, 0, '无财务/派单角色时不提补贴');
-  close(x.dividends.basePer, 87.25);
-  close(x.dividends.byMember.kwh, 87.25);
-  close(Object.values(x.dividends.byMember).reduce((a, b) => a + b, 0), 349, '分红合计应等于公账净池');
+  close(x.dividends.basePer, 124.75);
+  close(x.dividends.byMember.kwh, 124.75);
+  close(Object.values(x.dividends.byMember).reduce((a, b) => a + b, 0), 499, '分红合计应等于公账净池');
 }
 
 // ------------------------------------------------------------ 11. 统一财务恒等式：混合状态
@@ -499,6 +499,90 @@ function settleAndPay(d, week = '2027-W08') {
   eq(F.suggestStudentId(d, '计院', t), '27-CS-20270221-090507-2');
   // 下一秒自然换新时间戳
   eq(F.suggestStudentId(d, '计院', new Date(2027, 1, 21, 9, 5, 8)), '27-CS-20270221-090508');
+}
+
+// ------------------------------------------------------------ 13. 学生标签：自定义选项 + 成员可带方向解耦
+{
+  const d = baseData();
+  eq(F.getTagConfig(d).tracks.length, 3);
+  eq(F.getTagConfig(d).tracks[0].name, '计院');
+  eq(F.getTagConfig(d).tracks[0].prefix, 'CS');
+  d.meta.tagConfig.tracks.push({ name: '软工', prefix: 'SE' });
+  d.meta.tagConfig.levels.push('零基础');
+  const d2 = F.normalizeData(d);
+  eq(F.getTagConfig(d2).tracks.some((t) => t.name === '软工' && t.prefix === 'SE'), true, '自定义方向保留');
+  eq(F.getTagConfig(d2).levels.includes('零基础'), true, '自定义难度标签保留');
+  eq(F.suggestStudentId(d2, '软工', new Date(2027, 1, 21, 9, 5, 7)), '27-SE-20270221-090507', '自定义方向使用自己的编号前缀');
+  F.applyNewOrder(d2, { tier: 'book_early', studentId: '27-SE-CUSTOM-01', wechat: '软工测试', trackTag: '软工', levelTag: '零基础', paidDate: '2027-02-01' });
+  eq(d2.students[0].trackTag, '软工');
+  eq(d2.students[0].levelTag, '零基础');
+  eq(F.isZeroProjectLevelTag('零基础'), true, '零基础参与零项目负载');
+  eq(F.isZeroProjectLevelTag('边缘分'), false);
+  const old = baseData(); delete old.meta.tagConfig;
+  eq(F.normalizeData(old).meta.tagConfig.tracks.length, 3, '旧数据缺 tagConfig 自动补默认');
+  assert.throws(() => F.applyNewOrder(baseData(), { tier: 'book_early', studentId: 'X', wechat: 'x', trackTag: '不存在的方向', levelTag: '常规有项目' }), /报考方向/);
+}
+
+// ------------------------------------------------------------ 14. 首批 1299 优先锁位：组合包自动排队
+{
+  const d = baseData();
+  newOrder(d, 'book_early', { studentId: '27-CS-01' });
+  newOrder(d, 'plan_only', { studentId: '27-CS-02' });
+  eq(F.firstFullLockQueue(d).length, 0, '纯书 / 单规划不进锁位队列');
+  for (let i = 1; i <= 7; i++) newOrder(d, 'bundle_early', { studentId: '27-WA-0' + i, trackTag: '网安' });
+  let q = F.firstFullLockQueue(d);
+  eq(q.length, 7, '7 个组合包都进入队列');
+  eq(q[0].studentId, '27-WA-01');
+  eq(q[5].state, 'locked', '第 6 名有优先锁位');
+  eq(q[6].state, 'waitlist', '第 7 名候补');
+  F.applyUpgrade(d, { studentId: '27-WA-01', option: 'full_1299', mentorAssignee: 'tlp', leadMemberId: 'tlp', assistMemberId: 'xyt' });
+  q = F.firstFullLockQueue(d);
+  eq(q.length, 6, '升级全程后移出队列');
+  eq(q[4].studentId, '27-WA-06'); eq(q[4].state, 'locked');
+  eq(q[5].studentId, '27-WA-07'); eq(q[5].state, 'waitlist');
+  F.applyUpgrade(d, { studentId: '27-WA-02', option: 'full_1299', mentorAssignee: 'yz', leadMemberId: 'yz', assistMemberId: 'xyt' });
+  q = F.firstFullLockQueue(d);
+  eq(q.length, 5); eq(q[0].studentId, '27-WA-03');
+  eq(q[3].state, 'locked'); eq(q[4].state, 'waitlist');
+  // 书 → 补规划（变组合包）也自动进队；补书同样
+  newOrder(d, 'book_early', { studentId: '27-AI-01', trackTag: 'AI' });
+  F.applyUpgrade(d, { studentId: '27-AI-01', option: 'add_plan', planAssignee: 'yz' });
+  eq(F.firstFullLockQueue(d).some((x) => x.studentId === '27-AI-01'), true, '买书补规划进队');
+}
+
+// ------------------------------------------------------------ 15. 单项退费 S（纯书 / 单买规划 / 单买模拟）
+{
+  const d = baseData();
+  newOrder(d, 'book_early', { studentId: '27-CS-01' });
+  eq(F.quoteRefund(d, d.students[0], 'S', {}).amount, 99, '书未寄出可退书价');
+  F.applyRefund(d, { studentId: '27-CS-01', node: 'S' });
+  eq(d.students[0].refund.refundAmount, 99);
+  checkBalanced(d, 'refund S book');
+
+  const d2 = baseData();
+  newOrder(d2, 'plan_only', { studentId: '27-CS-01' });
+  eq(F.quoteRefund(d2, d2.students[0], 'S', {}).amount, 129, '规划未开展可退 129');
+  F.applyRefund(d2, { studentId: '27-CS-01', node: 'S' });
+  ok(d2.plannings[0].voided, '单项退费后规划作废');
+  checkBalanced(d2, 'refund S plan');
+
+  const d3 = baseData();
+  newOrder(d3, 'mock_only', { studentId: '27-CS-01' });
+  eq(F.quoteRefund(d3, d3.students[0], 'S', {}).amount, 300, '模拟未排班可退 300');
+  F.applyRefund(d3, { studentId: '27-CS-01', node: 'S' });
+  eq(d3.students[0].refund.refundAmount, 300);
+  ok(d3.mocks[0].voided, '单项退费后模拟作废');
+  checkBalanced(d3, 'refund S mock');
+
+  const d4 = baseData();
+  newOrder(d4, 'mock_only', { studentId: '27-CS-01' });
+  d4.mocks[0].proofDone = true;
+  eq(F.quoteRefund(d4, d4.students[0], 'S', {}).amount, 0, '模拟已留痕不退');
+  const d5 = baseData();
+  newOrder(d5, 'book_early', { studentId: '27-CS-01' });
+  d5.books[0].shipped = true;
+  eq(F.quoteRefund(d5, d5.students[0], 'S', {}).amount, 0, '书已寄出不退');
+  assert.throws(() => F.applyRefund(d5, { studentId: '27-CS-01', node: 'S' }), /没有可退金额/);
 }
 
 console.log(`\n✓ logic tests passed: ${passed} assertions`);

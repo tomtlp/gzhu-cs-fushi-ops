@@ -154,7 +154,7 @@ def main():
         print("   tiers / tables OK; students", len(d["students"]))
         page.click('[data-testid="tab-overview"]')
         page.wait_for_timeout(300)
-        assert "完全配平" in page.locator(".balance-chip").inner_text()
+        assert "账对得上" in page.locator(".balance-chip").inner_text()
         page.screenshot(path=str(SHOTS / "30-overview-6-students.png"), full_page=True)
 
         # ---------------- proof / unlock / progress ----------------
@@ -220,12 +220,12 @@ def main():
         print("   expenses:", [(e["category"], e["amount"], e["paySource"], e["payerMemberId"]) for e in d["externalExpenses"]])
 
         # ---------------- weekly settlement ----------------
-        log("settle view totals (expect 2,095 = labor 895 + reimburse 1200)")
+        log("settle view totals (expect 2,020 = labor 820 + reimburse 1200)")
         page.click('[data-testid="tab-settle"]')
         page.wait_for_timeout(600)
         settle_text = page.locator('[data-testid="settle-total"]').inner_text()
         print("   settle total text:", settle_text)
-        assert settle_text.replace(",", "") == "¥2095", settle_text
+        assert settle_text.replace(",", "") == "¥2020", settle_text
         page.screenshot(path=str(SHOTS / "31-settle-draft.png"), full_page=True)
 
         log("submit weekly audit as kwh (lock)")
@@ -248,7 +248,7 @@ def main():
         meta_text = page.locator(".operator-meta").inner_text()
         print("   operator after reload:", meta_text.replace("\n", " / "))
         assert "汤磊平" in meta_text
-        assert "完全配平" in page.locator(".balance-chip").inner_text()
+        assert "账对得上" in page.locator(".balance-chip").inner_text()
 
         log("review audit as tlp, then confirm paid")
         page.click('[data-testid="tab-settle"]')
@@ -278,7 +278,7 @@ def main():
         exp_by_cat = {e["category"]: e for e in d["externalExpenses"]}
         assert exp_by_cat["书籍打印费"]["reimbursedWeek"] == a["week"]
         assert exp_by_cat["微信提现手续费"]["reimbursedWeek"] == ""
-        assert "完全配平" in page.locator(".balance-chip").inner_text()
+        assert "账对得上" in page.locator(".balance-chip").inner_text()
         print("   paid: labor", a["totalLaborPaid"], "reimburse", a["totalReimbursePaid"], "total", a["totalPaidOut"])
         page.screenshot(path=str(SHOTS / "34-after-paid-overview.png"), full_page=True)
 
@@ -311,12 +311,12 @@ def main():
         s1 = next(s for s in d["students"] if s["id"] == "27-CS-01")
         m1 = next(m for m in d["mentorships"] if m["studentId"] == "27-CS-01")
         assert s1["currentTier"] == "full_1299" and s1["totalPaid"] == 1299
-        assert m1["totalFee"] == 690, m1["totalFee"]
-        assert m1["milestone1Amount"] == 345 and m1["milestone2Amount"] == 345
+        assert m1["totalFee"] == 540, m1["totalFee"]
+        assert m1["milestone1Amount"] == 270 and m1["milestone2Amount"] == 270
         print("   after full upgrade: tier", s1["currentTier"], "mentor totalFee", m1["totalFee"])
         page.click('[data-testid="tab-overview"]')
         page.wait_for_timeout(300)
-        assert "完全配平" in page.locator(".balance-chip").inner_text()
+        assert "账对得上" in page.locator(".balance-chip").inner_text()
         page.screenshot(path=str(SHOTS / "37-after-upgrades-overview.png"), full_page=True)
 
         # ---------------- refund B on untouched full_1599 ----------------
@@ -343,7 +343,7 @@ def main():
         assert mk2["voided"] is True
         print("   refund B applied; partial", mt2["partialSettlement"], "mock voided")
         page.wait_for_timeout(300)
-        assert "完全配平" in page.locator(".balance-chip").inner_text()
+        assert "账对得上" in page.locator(".balance-chip").inner_text()
         page.screenshot(path=str(SHOTS / "39-after-refund-overview.png"), full_page=True)
 
         # ---------------- conflict 409 ----------------
@@ -361,7 +361,7 @@ def main():
         page.wait_for_function("() => !document.querySelector('.conflict-overlay')", timeout=30000)
         page.wait_for_function("() => { const t = document.querySelector('.toast'); return t && t.innerText.includes('已同步最新数据'); }", timeout=30000)
         page.wait_for_timeout(200)
-        assert "已扣补贴" in page.locator(".kpi-brass .kpi-sub").inner_text(), page.locator(".kpi-brass .kpi-sub").inner_text()
+        assert "辛苦费" in page.locator(".kpi-brass .kpi-sub").inner_text(), page.locator(".kpi-brass .kpi-sub").inner_text()
         # now retry accepting; should save with fresh sha
         page.click(".accept-toggle")
         wait_saved(page)
